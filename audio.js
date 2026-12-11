@@ -21,11 +21,12 @@ const effectValues = {
   delayFeedback: () => value('delayFeedback') / 100
 };
 
-function createAudioGraph(audio) {
+function createAudioGraph(audio, destination = audio.destination) {
   const master = audio.createGain();
   master.gain.value = value('volume') / 100 * 0.28;
   const output = audio.createGain();
-  master.connect(output).connect(audio.destination);
+  master.connect(output);
+  if (destination) output.connect(destination);
   const reverb = audio.createConvolver();
   const impulse = audio.createBuffer(2, audio.sampleRate * 6, audio.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
@@ -266,6 +267,7 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
       voices.set(generator, owner);
       generator.onended = () => voices.delete(generator);
     }
+    graph.trackSource?.(generator);
     generator.start(time);
     if (!sustain) generator.stop(end + 0.012);
   }

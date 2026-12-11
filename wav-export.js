@@ -125,16 +125,21 @@ function aacMimeType() {
   throw new Error('This browser cannot record AAC. Select WAV instead.');
 }
 
-function startAacRecording(context, source, mimeType) {
+function startAacRecording(context, source, mimeType, timeslice) {
   const destination = context.createMediaStreamDestination();
   const recorder = new MediaRecorder(destination.stream, {mimeType, audioBitsPerSecond: 192000});
   const chunks = [];
   const started = new Promise(resolve => { recorder.onstart = resolve; });
+  let markFirstChunk;
+  const firstChunk = new Promise(resolve => { markFirstChunk = resolve; });
   let rejectResult;
   const result = new Promise((resolve, reject) => {
     rejectResult = reject;
     recorder.ondataavailable = event => {
-      if (event.data.size) chunks.push(event.data);
+      if (event.data.size) {
+        chunks.push(event.data);
+        markFirstChunk();
+      }
     };
     recorder.onerror = event => reject(event.error || new Error('AAC recording failed.'));
     recorder.onstop = () => {
@@ -149,7 +154,7 @@ function startAacRecording(context, source, mimeType) {
   };
   source.connect(destination);
   try {
-    recorder.start();
+    recorder.start(timeslice);
   } catch (error) {
     rejectResult(error);
   }
@@ -162,6 +167,8 @@ function startAacRecording(context, source, mimeType) {
       started,
       finished.then(() => { throw new Error('AAC recording stopped before it started.'); })
     ]),
+    firstChunk,
+    isRecording: () => recorder.state === 'recording',
     result: finished,
     stop() {
       if (recorder.state !== 'inactive') recorder.stop();
@@ -202,42 +209,76 @@ function startWavRecording(context, source) {
   return {result, stop};
 }
 
-async function renderAac(buffer, mimeType) {
+async function recordLoopAac(plan, mimeType) {
   const context = audio;
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  const recording = startAacRecording(context, source, mimeType);
-  const padding = 0.05;
+  const graph = createAudioGraph(context, null);
+  const voices = new Set();
+  graph.trackSource = voice => {
+    voices.add(voice);
+    voice.onended = () => voices.delete(voice);
+  };
+  const recording = startAacRecording(context, graph.output, mimeType, 100);
+  const primer = context.createConstantSource();
+  primer.offset.value = 0.00001;
+  primer.connect(graph.output);
   let interrupted = false;
-  let started = false;
-  let stopTimer;
-  const abortIfHidden = () => {
-    if (!document.hidden || interrupted) return;
+  let warmupTimer;
+
+  function abort() {
     interrupted = true;
-    if (started) source.stop();
     recording.stop();
-  };
-  source.onended = () => {
-    if (!interrupted) stopTimer = setTimeout(recording.stop, padding * 1000);
-  };
-  document.addEventListener('visibilitychange', abortIfHidden);
+  }
+  function checkVisibility() {
+    if (document.hidden) abort();
+  }
+  function checkAudioState() {
+    if (context.state !== 'running') abort();
+  }
+
+  document.addEventListener('visibilitychange', checkVisibility);
+  context.addEventListener('statechange', checkAudioState);
+  primer.onended = recording.stop;
+  primer.start();
   try {
-    abortIfHidden();
+    checkVisibility();
     await recording.ready;
+    // Some MP4 implementations emit only a final chunk, so bound the warmup.
+    await Promise.race([
+      recording.firstChunk,
+      recording.result,
+      new Promise(resolve => { warmupTimer = setTimeout(resolve, 250); })
+    ]);
     if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
-    source.start(context.currentTime + padding);
-    started = true;
+    if (!recording.isRecording()) throw new Error('AAC recording stopped before the first step.');
+    const start = context.currentTime + 0.025;
+    const key = value('base');
+    get('export-status').textContent = 'Recording AAC from the first step…';
+    for (const note of plan.notes) sound(start + note.time, note.event, key, 'export', graph);
+    primer.stop(start + plan.duration + 0.05);
     const blob = await recording.result;
     if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
     return blob;
-  } catch (error) {
-    recording.stop();
-    if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
-    throw error;
   } finally {
-    clearTimeout(stopTimer);
-    document.removeEventListener('visibilitychange', abortIfHidden);
+    clearTimeout(warmupTimer);
+    recording.stop();
+    primer.stop();
+    primer.disconnect();
+    for (const voice of voices) voice.stop();
+    document.removeEventListener('visibilitychange', checkVisibility);
+    context.removeEventListener('statechange', checkAudioState);
   }
+}
+
+async function renderLoopWav({notes, duration}) {
+  const sampleRate = 44100;
+  const frames = Math.round(duration * sampleRate);
+  const tailSeconds = value('delayMix') > 0 ? 16 : value('reverb') > 0 ? 12 : 8;
+  const offline = new OfflineAudioContext(2, frames + tailSeconds * sampleRate, sampleRate);
+  const graph = createAudioGraph(offline);
+  const key = value('base');
+  for (const note of notes) sound(note.time, note.event, key, 'export', graph);
+  const buffer = await offline.startRendering();
+  return encodeLoopWav(buffer, frames);
 }
 
 get('export-wav').onclick = async () => {
@@ -255,23 +296,10 @@ get('export-wav').onclick = async () => {
   try {
     const mimeType = format === 'aac' ? aacMimeType() : null;
     if (mimeType) await enableAudio();
-    const {notes, duration} = buildLoopPlan(loopCount);
-    const sampleRate = 44100;
-    const frames = Math.round(duration * sampleRate);
-    const tailSeconds = value('delayMix') > 0 ? 16 : value('reverb') > 0 ? 12 : 8;
-    const offline = new OfflineAudioContext(2, frames + tailSeconds * sampleRate, sampleRate);
-    const graph = createAudioGraph(offline);
-    const key = value('base');
-    for (const note of notes) sound(note.time, note.event, key, 'export', graph);
-    const buffer = await offline.startRendering();
-    const wav = encodeLoopWav(buffer, frames);
-    let blob = wav;
-    if (mimeType) {
-      status.textContent = 'Encoding AAC in real time. Keep this tab visible…';
-      const loop = await audio.decodeAudioData(await wav.arrayBuffer());
-      blob = await renderAac(loop, mimeType);
-    }
-    status.textContent = 'Ready · ' + (frames / sampleRate).toFixed(3) + ' s · ';
+    const plan = buildLoopPlan(loopCount);
+    if (mimeType) status.textContent = 'Preparing AAC recording…';
+    const blob = await (mimeType ? recordLoopAac(plan, mimeType) : renderLoopWav(plan));
+    status.textContent = 'Ready · ' + plan.duration.toFixed(3) + ' s of sequence · ';
     showDownload(blob, mimeType ? 'm4a' : 'wav', 'loops');
   } catch (error) {
     status.textContent = 'Unable to export. ' + error.message;
