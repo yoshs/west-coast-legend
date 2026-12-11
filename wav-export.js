@@ -1,0 +1,304 @@
+'use strict';
+
+function buildLoopPlan(loopCount) {
+  const countA = value('stages');
+  const countB = value('stagesB');
+  const bank = get('export-sequence').value;
+  const clock = get('clock').value;
+  const useAClock = !chained && (synced || bank !== 'B');
+  if (useAClock && (clock === 'keys' || (clock === 'pulser' && get('pulser').value === 'once'))) {
+    throw new Error('Choose Tempo or a repeating Pulser to export this sequence.');
+  }
+
+  const notes = [];
+  let time = 0;
+  function appendStage(source, index) {
+    const {enabled, event} = stageEvent(source, index);
+    if (enabled) notes.push({time, event});
+    return event;
+  }
+
+  if (!synced && !chained && bank === 'both') {
+    let longest = 0;
+    for (const [source, count] of [['A', countA], ['B', countB]]) {
+      time = 0;
+      for (let i = 0; i < count * loopCount; i++) {
+        const {period} = appendStage(source, i % count);
+        time += source === 'A' && clock === 'pulser' ? period : tempoInterval(source);
+      }
+      longest = Math.max(longest, time);
+    }
+    if (longest > 120) throw new Error('Choose fewer loops. Exports are limited to 120 seconds.');
+    notes.sort((left, right) => left.time - right.time);
+    return {notes, duration: longest};
+  }
+
+  for (let loop = 0; loop < loopCount; loop++) {
+    if (chained) {
+      for (let i = 0; i < countA; i++) {
+        appendStage('A', i);
+        time += tempoInterval('A');
+      }
+      for (let i = 0; i < countB; i++) {
+        appendStage('B', i);
+        time += tempoInterval('B');
+      }
+    } else if (synced) {
+      let count = countA;
+      while (count % countB) count += countA;
+      for (let i = 0; i < count; i++) {
+        const {period} = appendStage('A', i % countA);
+        appendStage('B', i % countB);
+        time += clock === 'pulser' ? period : tempoInterval('A');
+      }
+    } else {
+      const count = bank === 'B' ? countB : countA;
+      for (let i = 0; i < count; i++) {
+        const {period} = appendStage(bank, i);
+        time += useAClock && clock === 'pulser' ? period : tempoInterval(bank);
+      }
+    }
+    if (time > 120 || notes.length > 1500) throw new Error('Choose fewer loops. Exports are limited to 120 seconds and 1,500 notes.');
+  }
+  return {notes, duration: time};
+}
+
+function encodeLoopWav(buffer, frameCount) {
+  const channels = [buffer.getChannelData(0), buffer.getChannelData(1)];
+  let peak = 0;
+  // Wrap decays and echoes into the beginning so the WAV stays an exact loop length.
+  for (const samples of channels) {
+    for (let frame = frameCount; frame < samples.length; frame++) {
+      samples[frame % frameCount] += samples[frame];
+    }
+    for (let frame = 0; frame < frameCount; frame++) peak = Math.max(peak, Math.abs(samples[frame]));
+  }
+  return encodeWav(channels, frameCount, buffer.sampleRate, peak > 0.98 ? 0.98 / peak : 1);
+}
+
+function encodeWav(channels, frameCount, sampleRate, gain = 1) {
+  const pcm = sample => Math.round(Math.max(-1, Math.min(1, sample * gain)) * 32767);
+  const bytes = new ArrayBuffer(44 + frameCount * 4);
+  const view = new DataView(bytes);
+  const tag = (offset, value) => {
+    for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+  };
+  tag(0, 'RIFF');
+  view.setUint32(4, bytes.byteLength - 8, true);
+  tag(8, 'WAVE');
+  tag(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 2, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 4, true);
+  view.setUint16(32, 4, true);
+  view.setUint16(34, 16, true);
+  tag(36, 'data');
+  view.setUint32(40, frameCount * 4, true);
+  for (let i = 0; i < frameCount; i++) {
+    view.setInt16(44 + i * 4, pcm(channels[0][i]), true);
+    view.setInt16(46 + i * 4, pcm(channels[1][i]), true);
+  }
+  return new Blob([bytes], {type: 'audio/wav'});
+}
+
+let exportUrl;
+let activeRecording;
+
+function showDownload(blob, extension, prefix) {
+  if (exportUrl) URL.revokeObjectURL(exportUrl);
+  exportUrl = URL.createObjectURL(blob);
+  const download = document.createElement('a');
+  download.href = exportUrl;
+  download.download = 'west-coast-legend-' + prefix + '.' + extension;
+  download.textContent = extension === 'wav' ? 'Download WAV' : 'Download AAC (.m4a)';
+  get('export-status').append(download);
+}
+
+function aacMimeType() {
+  if (typeof MediaRecorder !== 'undefined') {
+    for (const type of ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4']) {
+      if (MediaRecorder.isTypeSupported(type)) return type;
+    }
+  }
+  throw new Error('This browser cannot record AAC. Select WAV instead.');
+}
+
+function startAacRecording(context, source, mimeType) {
+  const destination = context.createMediaStreamDestination();
+  const recorder = new MediaRecorder(destination.stream, {mimeType, audioBitsPerSecond: 192000});
+  const chunks = [];
+  let rejectResult;
+  const result = new Promise((resolve, reject) => {
+    rejectResult = reject;
+    recorder.ondataavailable = event => {
+      if (event.data.size) chunks.push(event.data);
+    };
+    recorder.onerror = event => reject(event.error || new Error('AAC recording failed.'));
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, {type: 'audio/mp4'});
+      if (blob.size) resolve(blob);
+      else reject(new Error('The recording contains no audio.'));
+    };
+  });
+  const cleanup = () => {
+    source.disconnect(destination);
+    for (const track of destination.stream.getTracks()) track.stop();
+  };
+  source.connect(destination);
+  try {
+    recorder.start();
+  } catch (error) {
+    rejectResult(error);
+  }
+  return {
+    result: result.finally(() => {
+      if (recorder.state !== 'inactive') recorder.stop();
+      cleanup();
+    }),
+    stop() {
+      if (recorder.state !== 'inactive') recorder.stop();
+    }
+  };
+}
+
+function startWavRecording(context, source) {
+  const processor = context.createScriptProcessor(2048, 2, 2);
+  const chunks = [];
+  let frameCount = 0;
+  let resolveResult;
+  const result = new Promise(resolve => { resolveResult = resolve; });
+  let stopped = false;
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    processor.onaudioprocess = null;
+    source.disconnect(processor);
+    processor.disconnect();
+    const channels = [new Float32Array(frameCount), new Float32Array(frameCount)];
+    let offset = 0;
+    for (const [left, right] of chunks) {
+      channels[0].set(left, offset);
+      channels[1].set(right, offset);
+      offset += left.length;
+    }
+    resolveResult(frameCount ? encodeWav(channels, frameCount, context.sampleRate) : null);
+  }
+  processor.onaudioprocess = ({inputBuffer}) => {
+    chunks.push([inputBuffer.getChannelData(0).slice(), inputBuffer.getChannelData(1).slice()]);
+    frameCount += inputBuffer.length;
+    if (frameCount >= context.sampleRate * 180) stop();
+  };
+  source.connect(processor);
+  // A silent output keeps the recording tap active without doubling the live signal.
+  processor.connect(context.destination);
+  return {result, stop};
+}
+
+async function renderAac(buffer, mimeType) {
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  const recording = startAacRecording(audio, source, mimeType);
+  let interrupted = false;
+  let started = false;
+  const failIfHidden = () => {
+    if (document.hidden && !interrupted) {
+      interrupted = true;
+      if (started) source.stop();
+      recording.stop();
+    }
+  };
+  source.onended = recording.stop;
+  document.addEventListener('visibilitychange', failIfHidden);
+  try {
+    if (document.hidden) failIfHidden();
+    else {
+      source.start();
+      started = true;
+    }
+    const blob = await recording.result;
+    if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
+    return blob;
+  } finally {
+    document.removeEventListener('visibilitychange', failIfHidden);
+  }
+}
+
+get('export-wav').onclick = async () => {
+  const button = get('export-wav');
+  const recordButton = get('record-audio');
+  const status = get('export-status');
+  const loopCount = Number(get('export-loops').value);
+  if (!Number.isInteger(loopCount) || loopCount < 1 || loopCount > 8) {
+    status.textContent = 'Enter a loop count between 1 and 8.';
+    return;
+  }
+  const format = get('export-format').value;
+  button.disabled = recordButton.disabled = true;
+  status.textContent = 'Rendering loops…';
+  try {
+    const mimeType = format === 'aac' ? aacMimeType() : null;
+    if (mimeType) await enableAudio();
+    const {notes, duration} = buildLoopPlan(loopCount);
+    const sampleRate = 44100;
+    const frames = Math.round(duration * sampleRate);
+    const tailSeconds = value('delayMix') > 0 ? 16 : value('reverb') > 0 ? 12 : 8;
+    const offline = new OfflineAudioContext(2, frames + tailSeconds * sampleRate, sampleRate);
+    const graph = createAudioGraph(offline);
+    const key = value('base');
+    for (const note of notes) sound(note.time, note.event, key, 'export', graph);
+    const buffer = await offline.startRendering();
+    const wav = encodeLoopWav(buffer, frames);
+    let blob = wav;
+    if (mimeType) {
+      status.textContent = 'Encoding AAC in real time. Keep this tab visible…';
+      const loop = await audio.decodeAudioData(await wav.arrayBuffer());
+      blob = await renderAac(loop, mimeType);
+    }
+    status.textContent = 'Ready · ' + (frames / sampleRate).toFixed(3) + ' s · ';
+    showDownload(blob, mimeType ? 'm4a' : 'wav', 'loops');
+  } catch (error) {
+    status.textContent = 'Unable to export. ' + error.message;
+  } finally {
+    button.disabled = recordButton.disabled = false;
+  }
+};
+
+get('record-audio').onclick = async () => {
+  const button = get('record-audio');
+  const exportButton = get('export-wav');
+  const status = get('export-status');
+  if (activeRecording) {
+    button.disabled = true;
+    activeRecording.stop();
+    return;
+  }
+
+  const format = get('export-format').value;
+  button.disabled = exportButton.disabled = true;
+  let autoStop;
+  try {
+    const mimeType = format === 'aac' ? aacMimeType() : null;
+    await enableAudio();
+    activeRecording = mimeType ? startAacRecording(audio, liveGraph.output, mimeType)
+      : startWavRecording(audio, liveGraph.output);
+    autoStop = setTimeout(activeRecording.stop, 180000);
+    button.disabled = false;
+    button.textContent = 'Stop Recording';
+    button.setAttribute('aria-pressed', 'true');
+    status.textContent = 'Recording the main output · up to 3 minutes';
+    const blob = await activeRecording.result;
+    if (!blob) throw new Error('The recording contains no audio.');
+    status.textContent = 'Ready · ';
+    showDownload(blob, mimeType ? 'm4a' : 'wav', 'performance');
+  } catch (error) {
+    status.textContent = 'Unable to record. ' + error.message;
+  } finally {
+    clearTimeout(autoStop);
+    activeRecording = undefined;
+    button.textContent = 'Record Performance';
+    button.setAttribute('aria-pressed', 'false');
+    button.disabled = exportButton.disabled = false;
+  }
+};

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ウエストコーストレジェンド</title>
+<link rel="stylesheet" href="styles.css">
+<script src="audio.js" defer></script>
+<script src="panel.js" defer></script>
+<script src="sequencers.js" defer></script>
+<script src="keyboard.js" defer></script>
+<script src="patch-library.js" defer></script>
+<script src="wav-export.js" defer></script>
+<main>
+<header class="transport-bar">
+<div class="header-controls" role="group" aria-label="Sequencer transport">
+<button id="play" type="button">Run A</button>
+<button id="playB" type="button">Run B</button>
+<button id="sync" type="button" aria-label="Sync" aria-pressed="false"><span class="transport-full">Sync</span><span class="transport-short" aria-hidden="true">S</span></button>
+<button id="chain" type="button" aria-label="Chain" aria-pressed="false"><span class="transport-full">Chain</span><span class="transport-short" aria-hidden="true">C</span></button>
+</div>
+<button id="resume-audio" type="button" hidden>Resume Audio</button>
+<span class="visually-hidden" id="sync-status" role="status">Independent clocks</span>
+</header>
+<section class="sequence">
+<h2>Sequencer A</h2>
+<label class="control">Stages<select id="stages"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option></select></label>
+<div class="steps" id="steps"></div>
+<label class="control">Tempo <output for="tempo"></output><input id="tempo" type="range" min="40" max="220" value="107" data-unit=" BPM"></label>
+<label class="control">Stage Zero <output for="stageZero"></output><input id="stageZero" type="range" min="0" max="10" step="0.01" value="0" data-unit=" V"></label>
+<p class="hint">Stage outputs 0–10 V. Stage Zero sets the voltage that leaves a patched parameter unchanged. Toggle each stage with its number.</p>
+<p class="transport-status" id="status" role="status"></p>
+</section>
+<section class="sequence sequence-b">
+<h2>Sequencer B</h2>
+
+<label class="control">Stages <select id="stagesB"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option></select></label>
+<div class="steps" id="stepsB"></div>
+<label class="control">Tempo B <output for="tempoB"></output><input id="tempoB" type="range" min="40" max="220" value="83" data-unit=" BPM"></label>
+<label class="control">Stage Zero B <output for="stageZeroB"></output><input id="stageZeroB" type="range" min="0" max="10" step="0.01" value="0" data-unit=" V"></label>
+
+<p class="transport-status" id="statusB" role="status"></p>
+</section>
+<div class="grid">
+<section><h2>Pulser</h2><label class="control">Mode<select id="pulser"><option value="loop">Repeat</option><option value="once">Single</option></select></label><label class="control">Advance Source<select id="clock"><option value="tempo">Tempo</option><option value="pulser">Pulser</option><option value="keys">Keyboard</option></select></label><button id="pulse" type="button">Pulse</button><div class="fader-bank"><label class="control">Period <output for="period"></output><input id="period" type="range" min="2" max="10000" value="280" data-unit=" ms"></label></div></section>
+<section><h2>Envelope Generator</h2><div class="fader-bank"><label class="control">Attack <output for="attack"></output><input id="attack" type="range" min="2" max="2000" value="9" data-unit=" ms"></label><label class="control">Sustain Time <output for="hold"></output><input id="hold" type="range" min="0" max="2000" value="0" data-unit=" ms"></label><label class="control">Decay <output for="decay"></output><input id="decay" type="range" min="40" max="1400" value="240" data-unit=" ms"></label></div></section>
+<section><h2>Modulation Oscillator</h2><label class="control">Range<select id="range"><option value="low">Low (0.17–55 Hz)</option><option value="audio">High (55–1,760 Hz)</option></select></label><label class="control">Waveform<select id="modWave"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option></select></label><label class="control">Modulation<select id="modMode"><option value="off">Off</option><option value="fm">FM</option><option value="am">AM / Ring</option></select></label><div class="fader-bank"><label class="control">Frequency <output for="rate"></output><input id="rate" type="range" min="0" max="1000" value="470"></label><label class="control">Mod Index <output for="index"></output><input id="index" type="range" min="0" max="100" value="0" data-unit="%"></label></div></section>
+<section>
+<h2>Complex Oscillator</h2>
+<label class="control">Waveform<select id="wave"><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option><option value="sine">Sine</option></select></label>
+
+<div class="fader-bank"><label class="control">Timbre <output for="timbre"></output><input id="timbre" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Pitch <output for="base"></output><input id="base" type="range" min="33" max="93" step="0.01" value="48"></label></div></section>
+<section>
+<h2>Dual Lo Pass Gate</h2><label class="control">Gate 1<select id="gate1"><option value="combo">Combination</option><option value="lowpass">Low Pass</option><option value="vca">VCA</option></select></label><label class="control">Gate 2<select id="gate2"><option value="combo">Combination</option><option value="lowpass">Low Pass</option><option value="vca">VCA</option></select></label><label class="control">Gate 2 Source<select id="gateSource"><option value="mod">Modulation Oscillator</option><option value="complex">Complex Oscillator</option><option value="noise">White Noise</option></select></label>
+
+
+
+<div class="fader-bank"><label class="control">Gate 2 Level <output for="gateLevel"></output><input id="gateLevel" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Gate 1 Level <output for="opening"></output><input id="opening" type="range" min="0" max="100" value="66" data-unit="%"></label></div></section>
+<section><h2>Output</h2>
+<label class="control">Delay Time <output for="delayTime"></output><input id="delayTime" type="range" min="35" max="1500" value="340" data-unit=" ms"></label>
+<label class="control">Delay Feedback <output for="delayFeedback"></output><input id="delayFeedback" type="range" min="0" max="85" value="35" data-unit="%"></label>
+<div class="fader-bank"><label class="control">Delay Mix <output for="delayMix"></output><input id="delayMix" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Reverb <output for="reverb"></output><input id="reverb" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Master Volume <output for="volume"></output><input id="volume" type="range" min="0" max="100" value="40" data-unit="%"></label></div></section>
+</div>
+<section class="patchbay">
+<h2>Patch Field</h2>
+<div class="patch-scroll"><div id="patchfield">
+<canvas id="cables" aria-hidden="true"></canvas>
+<p class="bus-label">CV Outputs</p>
+<div class="jack-row" id="outputs" role="group" aria-label="Outputs"></div>
+<div class="jack-row" id="inputs" role="group" aria-label="Inputs"></div>
+<p class="bus-label">CV Inputs</p>
+</div></div>
+<p class="hint" id="patch-hint" aria-live="polite">Choose an output and then an input to connect or disconnect. Select a cable label to remove it.</p>
+<div id="patch-list" role="group" aria-label="Connected cables"></div>
+</section>
+<section class="patch-library">
+<h2>Patch Library</h2>
+<div class="library-controls">
+<label>Patch Name<input id="patch-name" type="text" maxlength="48" placeholder="Name your patch"></label>
+<label>Saved Patches<select id="saved-patches"><option value="">Choose a patch</option><optgroup id="user-patches" label="My Patches" hidden></optgroup><option value="initial">Initial Patch</option><optgroup id="manual-patches" label="Buchla Manual"></optgroup></select></label>
+<button id="save-patch" type="button">Save Patch</button>
+<button id="load-patch" type="button" disabled>Load Patch</button>
+</div>
+<p class="hint" id="library-status" role="status">Saved in this browser. Saving with the same name updates your patch.</p>
+</section>
+<section class="keyboard">
+<div class="keyboard-strip">
+<h2>Touch Keyboard</h2>
+<div class="octave-picker"><label for="octave">Octave</label><select id="octave"><option value="3">3</option><option value="4">4</option></select></div>
+</div>
+<div class="keyboard-controls">
+<button id="arp-toggle" type="button" aria-pressed="false">Arpeggiation Off</button>
+<button id="arp-hold" type="button" aria-pressed="false">Hold</button>
+<label class="control">Arp Rate <output for="arp-rate"></output><input id="arp-rate" type="range" min="0.5" max="16" step="0.1" value="4" data-unit=" Hz"></label>
+<label class="control">Pattern<select id="arp-pattern"><option value="ascending">Ascending</option><option value="random">Random</option></select></label>
+<input id="arp-mode" type="hidden" value="off">
+</div>
+<div id="keys" class="octave-3"></div>
+<div class="keyboard-slope"><label class="control">Portamento Slope <output for="portamento"></output><input id="portamento" type="range" min="0" max="10" step="0.1" value="0"></label></div>
+</section>
+<section class="patch-library" id="audio-export">
+<h2>Audio Export</h2>
+<div class="library-controls">
+<label>Format<select id="export-format"><option value="aac">AAC (.m4a)</option><option value="wav">WAV</option></select></label>
+<label>Sequence<select id="export-sequence"><option value="A">Sequencer A</option><option value="B">Sequencer B</option><option value="both">Both Sequencers</option></select></label>
+<label>Loop Count<select id="export-loops"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
+<button id="export-wav" type="button">Export Loops</button>
+<button id="record-audio" type="button" aria-pressed="false">Record Performance</button>
+</div>
+<p class="hint">In Chain mode, one loop is A followed by B. Record Performance captures the keys, both sequencers, and effects until you press Stop Recording.</p>
+<p class="hint" id="export-status" role="status"></p>
+</section>
+<footer class="site-credit">
+<h1 lang="ja">ウエストコーストレジェンド</h1>
+<p>Created by Yoshihisa Suzuki</p>
+</footer>
+</main>
+<div id="slider-readout" hidden aria-hidden="true">
+<span id="slider-caption"></span><strong id="slider-value"></strong>
+</div>
+
+</html>
