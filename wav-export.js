@@ -129,6 +129,7 @@ function startAacRecording(context, source, mimeType) {
   const destination = context.createMediaStreamDestination();
   const recorder = new MediaRecorder(destination.stream, {mimeType, audioBitsPerSecond: 192000});
   const chunks = [];
+  const started = new Promise(resolve => { recorder.onstart = resolve; });
   let rejectResult;
   const result = new Promise((resolve, reject) => {
     rejectResult = reject;
@@ -152,11 +153,16 @@ function startAacRecording(context, source, mimeType) {
   } catch (error) {
     rejectResult(error);
   }
+  const finished = result.finally(() => {
+    if (recorder.state !== 'inactive') recorder.stop();
+    cleanup();
+  });
   return {
-    result: result.finally(() => {
-      if (recorder.state !== 'inactive') recorder.stop();
-      cleanup();
-    }),
+    ready: Promise.race([
+      started,
+      finished.then(() => { throw new Error('AAC recording stopped before it started.'); })
+    ]),
+    result: finished,
     stop() {
       if (recorder.state !== 'inactive') recorder.stop();
     }
@@ -197,31 +203,40 @@ function startWavRecording(context, source) {
 }
 
 async function renderAac(buffer, mimeType) {
-  const source = audio.createBufferSource();
+  const context = audio;
+  const source = context.createBufferSource();
   source.buffer = buffer;
-  const recording = startAacRecording(audio, source, mimeType);
+  const recording = startAacRecording(context, source, mimeType);
+  const padding = 0.05;
   let interrupted = false;
   let started = false;
-  const failIfHidden = () => {
-    if (document.hidden && !interrupted) {
-      interrupted = true;
-      if (started) source.stop();
-      recording.stop();
-    }
+  let stopTimer;
+  const abortIfHidden = () => {
+    if (!document.hidden || interrupted) return;
+    interrupted = true;
+    if (started) source.stop();
+    recording.stop();
   };
-  source.onended = recording.stop;
-  document.addEventListener('visibilitychange', failIfHidden);
+  source.onended = () => {
+    if (!interrupted) stopTimer = setTimeout(recording.stop, padding * 1000);
+  };
+  document.addEventListener('visibilitychange', abortIfHidden);
   try {
-    if (document.hidden) failIfHidden();
-    else {
-      source.start();
-      started = true;
-    }
+    abortIfHidden();
+    await recording.ready;
+    if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
+    source.start(context.currentTime + padding);
+    started = true;
     const blob = await recording.result;
     if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
     return blob;
+  } catch (error) {
+    recording.stop();
+    if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
+    throw error;
   } finally {
-    document.removeEventListener('visibilitychange', failIfHidden);
+    clearTimeout(stopTimer);
+    document.removeEventListener('visibilitychange', abortIfHidden);
   }
 }
 
@@ -283,6 +298,10 @@ get('record-audio').onclick = async () => {
     await enableAudio();
     activeRecording = mimeType ? startAacRecording(audio, liveGraph.output, mimeType)
       : startWavRecording(audio, liveGraph.output);
+    if (mimeType) {
+      status.textContent = 'Preparing AAC recording…';
+      await activeRecording.ready;
+    }
     autoStop = setTimeout(activeRecording.stop, 180000);
     button.disabled = false;
     button.textContent = 'Stop Recording';
