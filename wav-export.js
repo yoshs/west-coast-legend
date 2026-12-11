@@ -209,14 +209,30 @@ function startWavRecording(context, source) {
   return {result, stop};
 }
 
-async function recordLoopAac(plan, mimeType) {
-  const context = audio;
+function createLoopMix(context) {
   const graph = createAudioGraph(context, null);
   const voices = new Set();
   graph.trackSource = voice => {
     voices.add(voice);
     voice.onended = () => voices.delete(voice);
   };
+  return {
+    graph,
+    start(plan, time) {
+      const key = value('base');
+      for (const note of plan.notes) sound(time + note.time, note.event, key, 'export', graph);
+    },
+    stop() {
+      for (const voice of voices) voice.stop();
+      graph.output.disconnect();
+    }
+  };
+}
+
+async function recordLoopAac(plan, mimeType) {
+  const context = audio;
+  const mix = createLoopMix(context);
+  const {graph} = mix;
   const recording = startAacRecording(context, graph.output, mimeType, 100);
   const primer = context.createConstantSource();
   primer.offset.value = 0.00001;
@@ -251,9 +267,8 @@ async function recordLoopAac(plan, mimeType) {
     if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
     if (!recording.isRecording()) throw new Error('AAC recording stopped before the first step.');
     const start = context.currentTime + 0.025;
-    const key = value('base');
     get('export-status').textContent = 'Recording AAC from the first step…';
-    for (const note of plan.notes) sound(start + note.time, note.event, key, 'export', graph);
+    mix.start(plan, start);
     primer.stop(start + plan.duration + 0.05);
     const blob = await recording.result;
     if (interrupted) throw new Error('Keep this tab visible until AAC export finishes.');
@@ -263,9 +278,123 @@ async function recordLoopAac(plan, mimeType) {
     recording.stop();
     primer.stop();
     primer.disconnect();
-    for (const voice of voices) voice.stop();
+    mix.stop();
     document.removeEventListener('visibilitychange', checkVisibility);
     context.removeEventListener('statechange', checkAudioState);
+  }
+}
+
+const wavCaptureContexts = new WeakMap();
+const wavCaptureSource = `
+  class LoopCapture extends AudioWorkletProcessor {
+    constructor({processorOptions: {frames}}) {
+      super();
+      this.channels = [new Float32Array(frames), new Float32Array(frames)];
+      this.frames = frames;
+      this.startFrame = null;
+      this.ready = false;
+      this.port.onmessage = ({data}) => { this.startFrame = data.startFrame; };
+    }
+
+    process([input], [output]) {
+      if (!this.ready) {
+        this.ready = true;
+        this.port.postMessage({ready: true});
+      }
+      const start = this.startFrame;
+      if (start === null) return true;
+      if (this.written === undefined && currentFrame > start) {
+        this.port.postMessage({error: 'WAV recording started too late.'});
+        return false;
+      }
+      const count = output[0].length;
+      const lo = Math.max(0, start - currentFrame);
+      const hi = Math.min(count, start + this.frames - currentFrame);
+      if (hi <= lo) return true;
+      const offset = currentFrame + lo - start;
+      for (let channel = 0; channel < 2; channel++) {
+        const samples = input[channel] ?? input[0];
+        if (samples) this.channels[channel].set(samples.subarray(lo, hi), offset);
+      }
+      this.written = offset + hi - lo;
+      if (this.written < this.frames) return true;
+      this.port.postMessage({channels: this.channels}, this.channels.map(channel => channel.buffer));
+      return false;
+    }
+  }
+  registerProcessor('west-coast-loop-capture', LoopCapture);
+`;
+
+function loadWavCapture(context) {
+  if (!context.audioWorklet || typeof AudioWorkletNode === 'undefined') return Promise.resolve(false);
+  if (!wavCaptureContexts.has(context)) {
+    const sourceUrl = URL.createObjectURL(new Blob([wavCaptureSource], {type: 'text/javascript'}));
+    const loaded = context.audioWorklet.addModule(sourceUrl)
+      .then(() => true, () => false)
+      .finally(() => URL.revokeObjectURL(sourceUrl));
+    wavCaptureContexts.set(context, loaded);
+  }
+  return wavCaptureContexts.get(context);
+}
+
+async function recordLoopWav(plan) {
+  const context = audio;
+  if (!await loadWavCapture(context)) return renderLoopWav(plan);
+
+  const {sampleRate} = context;
+  const frames = Math.round(plan.duration * sampleRate);
+  const mix = createLoopMix(context);
+  const capture = new AudioWorkletNode(context, 'west-coast-loop-capture', {
+    channelCount: 2,
+    channelCountMode: 'explicit',
+    outputChannelCount: [1],
+    processorOptions: {frames}
+  });
+
+  let abort;
+  let deadline;
+  const recording = new Promise((resolve, reject) => {
+    abort = () => reject(new Error('Keep this tab visible until WAV export finishes.'));
+    deadline = setTimeout(() => reject(new Error('WAV recording did not receive audio.')),
+      (plan.duration + 5) * 1000);
+
+    capture.onprocessorerror = () => reject(new Error('WAV recording stopped unexpectedly.'));
+    capture.port.onmessage = ({data}) => {
+      if (data.error) {
+        reject(new Error(data.error));
+      } else if (data.channels) {
+        resolve(data.channels);
+      } else if (data.ready) {
+        try {
+          // The recorder and first note use the same audio sample as their origin.
+          const startFrame = Math.ceil((context.currentTime + 0.15) * sampleRate);
+          capture.port.postMessage({startFrame});
+          get('export-status').textContent = 'Recording WAV from the first step…';
+          mix.start(plan, startFrame / sampleRate);
+        } catch (error) {
+          reject(error);
+        }
+      }
+    };
+  });
+  const checkVisibility = () => { if (document.hidden) abort(); };
+  const checkAudioState = () => { if (context.state !== 'running') abort(); };
+  document.addEventListener('visibilitychange', checkVisibility);
+  context.addEventListener('statechange', checkAudioState);
+  try {
+    // The capture node outputs silence. This connection keeps it processing.
+    mix.graph.output.connect(capture).connect(context.destination);
+    checkVisibility();
+    checkAudioState();
+    const channels = await recording;
+    return encodeWav(channels, frames, sampleRate);
+  } finally {
+    clearTimeout(deadline);
+    document.removeEventListener('visibilitychange', checkVisibility);
+    context.removeEventListener('statechange', checkAudioState);
+    capture.port.close();
+    capture.disconnect();
+    mix.stop();
   }
 }
 
@@ -295,10 +424,10 @@ get('export-wav').onclick = async () => {
   status.textContent = 'Rendering loops…';
   try {
     const mimeType = format === 'aac' ? aacMimeType() : null;
-    if (mimeType) await enableAudio();
+    await enableAudio();
     const plan = buildLoopPlan(loopCount);
-    if (mimeType) status.textContent = 'Preparing AAC recording…';
-    const blob = await (mimeType ? recordLoopAac(plan, mimeType) : renderLoopWav(plan));
+    status.textContent = 'Preparing ' + (mimeType ? 'AAC' : 'WAV') + ' recording…';
+    const blob = await (mimeType ? recordLoopAac(plan, mimeType) : recordLoopWav(plan));
     status.textContent = 'Ready · ' + plan.duration.toFixed(3) + ' s of sequence · ';
     showDownload(blob, mimeType ? 'm4a' : 'wav', 'loops');
   } catch (error) {
