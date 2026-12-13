@@ -100,11 +100,13 @@ function updateLibrary(selected = '') {
     appendPatchOption(userPatches, 'saved-' + index, patch);
   }
   savedPatches.value = selected;
-  get('load-patch').disabled = !savedPatches.value;
+  updatePatchActions();
 }
-savedPatches.onchange = () => {
+function updatePatchActions() {
   get('load-patch').disabled = !savedPatches.value;
-};
+  get('export-patch').disabled = !savedPatches.value.startsWith('saved-');
+}
+savedPatches.onchange = updatePatchActions;
 updateLibrary();
 
 get('save-patch').onclick = () => {
@@ -167,20 +169,148 @@ async function loadManualPatch(id) {
   return patch;
 }
 
+function selectedUserPatch() {
+  const selected = savedPatches.value;
+  return selected.startsWith('saved-') ? patchLibrary[Number(selected.slice('saved-'.length))] : undefined;
+}
+
+function currentPatchVersion(patch) {
+  if (patch.version === 2) {
+    return {...patch, settings: {...initialPatch.settings, ...patch.settings}, stepsB: patch.stepsB ?? initialPatch.stepsB};
+  }
+  return {
+    ...patch,
+    version: 2,
+    settings: {...initialPatch.settings, ...patch.settings, stageZero: '1.2'},
+    steps: patch.steps.map(step => ({...step, value: (Number(step.value) + 12) / 10})),
+    stepsB: initialPatch.stepsB
+  };
+}
+
+function loadUserPatch(patch) {
+  const current = currentPatchVersion(patch);
+  applyPatch(current.settings, new Set(current.routes), current.steps, current.stepsB);
+}
+
 get('load-patch').onclick = () => {
   const selected = savedPatches.value;
   if (selected.startsWith('manual-')) {
     return loadManualPatch(selected.slice('manual-'.length));
   }
-  const patch = selected === 'initial' ? initialPatch :
-    selected.startsWith('saved-') ? patchLibrary[Number(selected.slice('saved-'.length))] : undefined;
+  const patch = selected === 'initial' ? initialPatch : selectedUserPatch();
   if (!patch) return;
-  if (patch.version === 2) {
-    applyPatch({...initialPatch.settings, ...patch.settings}, new Set(patch.routes), patch.steps, patch.stepsB);
-  } else {
-    const settings = {...initialPatch.settings, ...patch.settings, stageZero: '1.2'};
-    const stages = patch.steps.map(step => ({...step, value: (Number(step.value) + 12) / 10}));
-    applyPatch(settings, new Set(patch.routes), stages);
-  }
+  loadUserPatch(patch);
   libraryStatus.textContent = 'Loaded “' + patch.name + '”.';
+};
+
+const patchFile = get('patch-file');
+const patchFileFormat = 'west-coast-legend.patch';
+const patchFileLimit = 64 * 1024;
+
+function checkedSettings(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid control settings.');
+  const settings = {...initialPatch.settings};
+  for (const control of libraryControls) {
+    if (!Object.hasOwn(input, control.id)) continue;
+    const raw = input[control.id];
+    if ((typeof raw !== 'string' && typeof raw !== 'number') || String(raw).trim() === '') {
+      throw new Error('Invalid value for ' + control.id + '.');
+    }
+    const setting = String(raw);
+    const allowed = control.id === 'arp-mode' ? ['off', 'ascending', 'random'] :
+      control.options ? [...control.options].map(option => option.value) : null;
+    const numeric = Number(setting);
+    if (allowed ? !allowed.includes(setting) :
+      !Number.isFinite(numeric) || numeric < Number(control.min) || numeric > Number(control.max)) {
+      throw new Error('Invalid value for ' + control.id + '.');
+    }
+    settings[control.id] = setting;
+  }
+  return settings;
+}
+
+function checkedStages(bank, size) {
+  if (!Array.isArray(bank) || bank.length !== size) throw new Error('Invalid sequence length.');
+  return bank.map(stage => {
+    const raw = stage?.value;
+    const numeric = Number(raw);
+    if ((typeof raw !== 'number' && typeof raw !== 'string') || String(raw).trim() === '' ||
+      !Number.isFinite(numeric) || numeric < 0 || numeric > 10 || typeof stage?.enabled !== 'boolean') {
+      throw new Error('Invalid stage voltage or state.');
+    }
+    return {value: String(numeric), enabled: stage.enabled};
+  });
+}
+
+function readSharedPatch(data) {
+  const file = JSON.parse(data);
+  if (file?.format !== patchFileFormat || file.version !== 1 || file.patch?.version !== 2) {
+    throw new Error('Choose a compatible West Coast Legend patch file.');
+  }
+  const patch = file.patch;
+  const name = typeof patch.name === 'string' ? patch.name.trim() : '';
+  if (!name || name.length > 48) throw new Error('Invalid patch name.');
+  if (!Array.isArray(patch.routes) || patch.routes.some(route => typeof route !== 'string')) {
+    throw new Error('Invalid patch connections.');
+  }
+  return {
+    name, version: 2,
+    settings: checkedSettings(patch.settings),
+    routes: [...new Set(patch.routes.filter(route => patches.has(route)))],
+    steps: checkedStages(patch.steps, steps.length),
+    stepsB: checkedStages(patch.stepsB, stepsB.length)
+  };
+}
+
+function uniqueImportName(name) {
+  const names = new Set(patchLibrary.map(patch => patch.name));
+  let candidate = name;
+  for (let index = 2; names.has(candidate); index++) {
+    const suffix = ' (' + index + ')';
+    candidate = name.slice(0, 48 - suffix.length) + suffix;
+  }
+  return candidate;
+}
+
+get('export-patch').onclick = () => {
+  const patch = selectedUserPatch();
+  if (!patch) return;
+  const file = {format: patchFileFormat, version: 1, patch: currentPatchVersion(patch)};
+  const blob = new Blob([JSON.stringify(file, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = (patch.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim() || 'patch') + '.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  libraryStatus.textContent = 'Exported “' + patch.name + '”.';
+};
+
+get('import-patch').onclick = () => patchFile.click();
+patchFile.onchange = async () => {
+  const file = patchFile.files[0];
+  patchFile.value = '';
+  if (!file) return;
+  let patch;
+  try {
+    if (file.size > patchFileLimit) throw new Error('Patch file is too large.');
+    patch = readSharedPatch(await file.text());
+  } catch (error) {
+    libraryStatus.textContent = 'Could not import patch. ' + error.message;
+    return;
+  }
+  patch.name = uniqueImportName(patch.name);
+  const updated = [...patchLibrary, patch];
+  try {
+    localStorage.setItem(patchStorageKey, JSON.stringify(updated));
+  } catch {
+    libraryStatus.textContent = 'This browser could not save the imported patch.';
+    return;
+  }
+  patchLibrary = updated;
+  updateLibrary('saved-' + (updated.length - 1));
+  loadUserPatch(patch);
+  libraryStatus.textContent = 'Imported and loaded “' + patch.name + '”.';
 };
