@@ -263,7 +263,7 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   function modulatedTime(destination, min, max) {
     const shape = connected('pulse', destination) ? 0.5 : connected('env', destination) ? 0.75 :
       connected('lfo', destination) ? Math.sin(time * rate * 2 * Math.PI) : 0;
-    return Math.max(min, Math.min(max, value(destination) / 1000 * 2 ** (offset(destination) + shape)));
+    return Math.max(min, Math.min(max, value(destination) / 1000 * 2 ** (offset(destination) + shape - (connected('invEnv', destination) ? 0.75 : 0))));
   }
   const attack = held?.refresh ? 0.024 : modulatedTime('attack', 0.002, 2);
   const decay = modulatedTime('decay', 0, 4);
@@ -348,6 +348,8 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
     controlShape('pulse', destination, param, depth);
     controlShape('env', destination, param, depth);
   }
+  controlShape('invEnv', 'pitch', osc.detune, -900);
+  controlShape('invEnv', 'modPitch', mod.detune, -1200);
   controlShape('noise', 'modPitch', mod.detune, 450);
   controlShape('pulse', 'modPitch', mod.detune, 1200);
   controlShape('env', 'modPitch', mod.detune, 1200);
@@ -408,6 +410,8 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
       if (source !== 'env') controlShape(source, destination, levelMod.gain, 0.35);
       if (mode !== 'vca') controlShape(source, 'filter', filter.detune, 1000);
     }
+    controlShape('invEnv', destination, levelMod.gain, -0.35);
+    if (mode !== 'vca') controlShape('invEnv', 'filter', filter.detune, -1000);
     input.connect(filter).connect(amp).connect(levelMod).connect(heldOutput || master);
   }
 

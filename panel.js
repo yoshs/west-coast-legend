@@ -113,7 +113,6 @@ for (const [index, [source, label, shortLabel]] of sources.entries()) {
     const sampledCV = sampled || ['stepB', 'keyCV', 'noise', 'lfo'].includes(source);
     if (destination === 'period' && !sampled && source !== 'keyCV' && source !== 'noise') continue;
     if ((destination === 'zeroA' || destination === 'zeroB') && !sampledCV) continue;
-    if (source === 'invEnv' && !['modIndex', 'timbre'].includes(destination)) continue;
     patches.set(source + ':' + destination, {checked: (source === 'step' || source === 'stepB') && destination === 'pitch'});
   }
 }
