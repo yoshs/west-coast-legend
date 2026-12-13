@@ -175,17 +175,41 @@ function bindTouchKey(button, midi) {
   };
 }
 
-get('arp-hold').onclick = () => {
-  latchEnabled = !latchEnabled;
-  if (!latchEnabled) {
+function setKeyboardHold(enabled) {
+  latchEnabled = enabled;
+  if (!enabled) {
     heldKeys.clear();
     latchedKeys.clear();
     for (const midi of sustainedKeys.keys()) stopSustainedKey(midi);
   }
-  get('arp-hold').setAttribute('aria-pressed', String(latchEnabled));
+  get('arp-hold').setAttribute('aria-pressed', String(enabled));
   refreshTouchKeys();
   updateArp();
-};
+}
+
+function captureKeyboardHold() {
+  return {enabled: latchEnabled, notes: [...latchedKeys]};
+}
+
+async function restoreKeyboardHold({enabled, notes}) {
+  setKeyboardHold(enabled);
+  if (!enabled || !notes.length) return '';
+  for (const midi of notes) latchedKeys.add(midi);
+  refreshTouchKeys();
+  keyboardPitchCV = (notes.at(-1) - 48) / 12;
+  try {
+    await enableAudio();
+    restoreHeldKeyboardVoices();
+    updateArp();
+    return '';
+  } catch {
+    offerRestore = true;
+    audioStateChanged();
+    return ' Press Resume Audio to hear the held notes.';
+  }
+}
+
+get('arp-hold').onclick = () => setKeyboardHold(!latchEnabled);
 const arpMode = get('arp-mode');
 const arpPattern = get('arp-pattern');
 const arpToggle = get('arp-toggle');

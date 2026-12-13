@@ -334,6 +334,7 @@ function audioStateChanged() {
   if (!needsResume) return;
   needsResume = false;
   restoreHeldKeyboardVoices();
+  updateArp();
   nextTime = sequencerB.nextTime = audio.currentTime + 0.035;
   if (running) schedule();
   if (sequencerB.running && !synced && !chained) scheduleB();

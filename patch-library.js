@@ -13,6 +13,7 @@ function capturePatch(name) {
     name,
     version: 2,
     clockMode: currentClockMode(),
+    keyboardHold: captureKeyboardHold(),
     settings: Object.fromEntries(libraryControls.map(control => [control.id, control.value])),
     routes: [...patches].filter(([, patch]) => patch.checked).map(([key]) => key),
     steps: snapshotSteps(steps),
@@ -234,10 +235,13 @@ function currentPatchVersion(patch) {
   };
 }
 
-function loadUserPatch(patch) {
+async function loadUserPatch(patch) {
   const current = currentPatchVersion(patch);
+  if (current.keyboardHold) setKeyboardHold(false);
   applyPatch(current.settings, new Set(current.routes), current.steps, current.stepsB);
-  if (current.clockMode !== undefined) return setClockMode(current.clockMode);
+  const hold = current.keyboardHold ? restoreKeyboardHold(current.keyboardHold) : '';
+  if (current.clockMode !== undefined) await setClockMode(current.clockMode);
+  return hold;
 }
 
 get('load-patch').onclick = async () => {
@@ -247,8 +251,8 @@ get('load-patch').onclick = async () => {
   }
   const patch = selected === 'initial' ? initialPatch : selectedUserPatch();
   if (!patch) return;
-  await loadUserPatch(patch);
-  libraryStatus.textContent = 'Loaded “' + patch.name + '”.';
+  const audioStatus = await loadUserPatch(patch);
+  libraryStatus.textContent = 'Loaded “' + patch.name + '”.' + audioStatus;
 };
 
 const patchFile = get('patch-file');
@@ -290,6 +294,16 @@ function checkedStages(bank, size) {
   });
 }
 
+function checkedKeyboardHold(hold) {
+  if (hold === undefined) return;
+  if (typeof hold?.enabled !== 'boolean' || !Array.isArray(hold.notes) ||
+      hold.notes.length > touchKeys.size || (!hold.enabled && hold.notes.length) ||
+      hold.notes.some(note => !touchKeys.has(note))) {
+    throw new Error('Invalid held keyboard notes.');
+  }
+  return {enabled: hold.enabled, notes: [...new Set(hold.notes)]};
+}
+
 function readSharedPatch(data) {
   const file = JSON.parse(data);
   if (file?.format !== patchFileFormat || file.version !== 1 || file.patch?.version !== 2) {
@@ -307,6 +321,7 @@ function readSharedPatch(data) {
   return {
     name, version: 2,
     clockMode: patch.clockMode,
+    keyboardHold: checkedKeyboardHold(patch.keyboardHold),
     settings: checkedSettings(patch.settings),
     routes: [...new Set(patch.routes.filter(route => patches.has(route)))],
     steps: checkedStages(patch.steps, steps.length),
@@ -363,6 +378,6 @@ patchFile.onchange = async () => {
   }
   patchLibrary = updated;
   updateLibrary('saved-' + (updated.length - 1));
-  await loadUserPatch(patch);
-  libraryStatus.textContent = 'Imported and loaded “' + patch.name + '”.';
+  const audioStatus = await loadUserPatch(patch);
+  libraryStatus.textContent = 'Imported and loaded “' + patch.name + '”.' + audioStatus;
 };
