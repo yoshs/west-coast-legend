@@ -118,7 +118,7 @@ function fillNoise(samples, color, bits, seed) {
 
 function noiseBuffer(graph) {
   const color = get('noiseColor').value;
-  const bits = Math.max(0.1, Math.min(16, value('noiseBits') || 16));
+  const bits = Math.max(0.01, Math.min(16, value('noiseBits') || 16));
   const key = color + ':' + bits;
   if (graph.noiseKey !== key) {
     const buffer = graph.audio.createBuffer(1, graph.audio.sampleRate * 2, graph.audio.sampleRate);
