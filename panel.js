@@ -33,15 +33,15 @@ function createSteps(container, name, voltages) {
 const steps = createSteps('steps', 'A', [0, 0.7, 0.3, 1.2, 0.5]);
 const stepsB = createSteps('stepsB', 'B', [0, 0.3, 0.7, 1.0, 1.2]);
 const destinations = [
-  ['pitch', 'Complex Pitch', 'Pitch'], ['gate', 'Gate 1 Level', 'Gate 1'], ['attack', 'Attack', 'Atk'], ['decay', 'Decay', 'Dcy'], ['filter', 'Filter Cutoff', 'Cutoff'], ['timbre', 'Timbre'], ['modPitch', 'Mod Frequency', 'Mod Hz'], ['gate2', 'Gate 2'], ['period', 'Pulser Period', 'Period'], ['modIndex', 'Modulation Index', 'Index'], ['zeroA', 'Stage Zero A', 'Zero A'], ['zeroB', 'Stage Zero B', 'Zero B'], ['mainOut', 'Main Output', 'Out']
+  ['pitch', 'Complex Pitch', 'Pitch'], ['gate', 'Gate 1 Level', 'Gate 1'], ['attack', 'Attack', 'Atk'], ['decay', 'Decay', 'Dcy'], ['filter', 'Filter Cutoff', 'Cutoff'], ['timbre', 'Timbre'], ['modPitch', 'Mod Frequency', 'Mod Hz'], ['gate2', 'Gate 2'], ['period', 'Pulser Period', 'Period'], ['modIndex', 'Modulation Index', 'Index'], ['zeroA', 'Stage Zero A', 'Zero A'], ['zeroB', 'Stage Zero B', 'Zero B']
 ];
 const sources = [
-  ['step', 'Sequencer A', 'Seq A'], ['stepB', 'Sequencer B', 'Seq B'], ['lfo', 'Mod Oscillator', 'Mod Osc'], ['random', 'Random Voltage 1', 'Rand 1'], ['random2', 'Random Voltage 2', 'Rand 2'], ['pulse', 'Pulser'], ['env', 'Envelope Generator', 'Env'], ['inverted', 'Inverted Stage', 'Inv CV'], ['invEnv', 'Inverted Envelope', 'Inv EG'], ['keyCV', 'Keyboard Pitch CV', 'Key CV'], ['noise', 'Noise Generator', 'Noise'], ['complexAudio', 'Complex Oscillator Direct', 'Osc Out']
+  ['step', 'Sequencer A', 'Seq A'], ['stepB', 'Sequencer B', 'Seq B'], ['lfo', 'Mod Oscillator', 'Mod Osc'], ['random', 'Random Voltage 1', 'Rand 1'], ['random2', 'Random Voltage 2', 'Rand 2'], ['pulse', 'Pulser'], ['env', 'Envelope Generator', 'Env'], ['inverted', 'Inverted Stage', 'Inv CV'], ['invEnv', 'Inverted Envelope', 'Inv EG'], ['keyCV', 'Keyboard Pitch CV', 'Key CV'], ['noise', 'Noise Generator', 'Noise']
 ];
 const patches = new Map();
 const outputs = new Map();
 const inputs = new Map();
-const colors = ['#65c5ff', '#3da98c', '#99a8ff', '#c0a3f4', '#e8d1ef', '#f6d251', '#ff9f50', '#70d6c1', '#ffa99a', '#ffca96', '#e7a7eb', '#ff806b'];
+const colors = ['#65c5ff', '#3da98c', '#99a8ff', '#c0a3f4', '#e8d1ef', '#f6d251', '#ff9f50', '#70d6c1', '#ffa99a', '#ffca96', '#e7a7eb'];
 const instructions = get('patch-hint').textContent;
 let selectedOutput = null;
 
@@ -87,7 +87,6 @@ for (const [index, [source, label, shortLabel]] of sources.entries()) {
   const color = colors[index];
   outputs.set(source, {label, color, ...makeJack('outputs', label, shortLabel, color, true, () => selectOutput(source))});
   for (const [destination] of destinations) {
-    if ((source === 'complexAudio') !== (destination === 'mainOut')) continue;
     const sampled = ['step', 'random', 'random2', 'inverted'].includes(source);
     const sampledCV = sampled || ['stepB', 'keyCV', 'noise'].includes(source);
     if (destination === 'period' && !sampled && source !== 'keyCV' && source !== 'noise') continue;

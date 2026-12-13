@@ -373,17 +373,6 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
     input.connect(filter).connect(amp).connect(levelMod).connect(heldOutput || master);
   }
 
-  if (connected('complexAudio', 'mainOut')) {
-    const direct = audio.createGain();
-    direct.gain.setValueAtTime(0, time);
-    direct.gain.linearRampToValueAtTime(0.25, time + 0.005);
-    if (!sustain) {
-      direct.gain.setValueAtTime(0.25, end);
-      direct.gain.linearRampToValueAtTime(0, end + 0.01);
-    }
-    modulation.connect(direct).connect(heldOutput || master);
-    nodes.push(direct);
-  }
   gate(modulation, get('gate1').value, opening, 'gate');
   const gate2 = value('gateLevel') / 100;
   const source = get('gateSource').value;
