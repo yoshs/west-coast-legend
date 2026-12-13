@@ -12,6 +12,7 @@ function capturePatch(name) {
   return {
     name,
     version: 2,
+    clockMode: currentClockMode(),
     settings: Object.fromEntries(libraryControls.map(control => [control.id, control.value])),
     routes: [...patches].filter(([, patch]) => patch.checked).map(([key]) => key),
     steps: snapshotSteps(steps),
@@ -190,16 +191,17 @@ function currentPatchVersion(patch) {
 function loadUserPatch(patch) {
   const current = currentPatchVersion(patch);
   applyPatch(current.settings, new Set(current.routes), current.steps, current.stepsB);
+  if (current.clockMode !== undefined) return setClockMode(current.clockMode);
 }
 
-get('load-patch').onclick = () => {
+get('load-patch').onclick = async () => {
   const selected = savedPatches.value;
   if (selected.startsWith('manual-')) {
     return loadManualPatch(selected.slice('manual-'.length));
   }
   const patch = selected === 'initial' ? initialPatch : selectedUserPatch();
   if (!patch) return;
-  loadUserPatch(patch);
+  await loadUserPatch(patch);
   libraryStatus.textContent = 'Loaded “' + patch.name + '”.';
 };
 
@@ -253,8 +255,12 @@ function readSharedPatch(data) {
   if (!Array.isArray(patch.routes) || patch.routes.some(route => typeof route !== 'string')) {
     throw new Error('Invalid patch connections.');
   }
+  if (patch.clockMode !== undefined && !['independent', 'sync', 'chain'].includes(patch.clockMode)) {
+    throw new Error('Invalid sequencer clock mode.');
+  }
   return {
     name, version: 2,
+    clockMode: patch.clockMode,
     settings: checkedSettings(patch.settings),
     routes: [...new Set(patch.routes.filter(route => patches.has(route)))],
     steps: checkedStages(patch.steps, steps.length),
@@ -311,6 +317,6 @@ patchFile.onchange = async () => {
   }
   patchLibrary = updated;
   updateLibrary('saved-' + (updated.length - 1));
-  loadUserPatch(patch);
+  await loadUserPatch(patch);
   libraryStatus.textContent = 'Imported and loaded “' + patch.name + '”.';
 };

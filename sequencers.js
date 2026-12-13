@@ -197,16 +197,24 @@ async function startSynced() {
 
 get('play').onclick = () => operateTransport('A');
 get('playB').onclick = () => operateTransport('B');
-async function changeClockMode(mode) {
-  if (changingTransport) return;
+function currentClockMode() {
+  return synced ? 'sync' : chained ? 'chain' : 'independent';
+}
+
+function changeClockMode(mode) {
+  return setClockMode(mode === currentClockMode() ? 'independent' : mode);
+}
+
+async function setClockMode(mode) {
+  if (changingTransport || mode === currentClockMode()) return;
   changingTransport = true;
   try {
     const wasRunningA = running;
     const wasRunningB = sequencerB.running;
     if (running) await toggleA();
     if (sequencerB.running) await toggleB();
-    synced = mode === 'sync' && !synced;
-    chained = mode === 'chain' && !chained;
+    synced = mode === 'sync';
+    chained = mode === 'chain';
     get('sync').setAttribute('aria-pressed', String(synced));
     get('chain').setAttribute('aria-pressed', String(chained));
     get('tempoB').disabled = synced;
