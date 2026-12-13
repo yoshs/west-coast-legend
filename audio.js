@@ -186,7 +186,7 @@ function sampleModOscillator(time) {
   }
 }
 
-function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time = audio?.currentTime ?? 0) {
+function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time = audio?.currentTime ?? 0, linkedVoltage = clockLinkVoltage(time)) {
   const offsetFor = (signals, dest) => Object.entries(signals).reduce((sum, [source, amount]) =>
     sum + (connected(source, dest) ? amount : 0), 0);
   const raw = {step: ((voltage ?? value('stageZero')) - value('stageZero')) / 1.2,
@@ -202,7 +202,7 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time 
       connected('noise', 'zeroA') || connected('noise', 'zeroB');
     const samples = noiseNeeded && liveGraph ? noiseBuffer(liveGraph).getChannelData(0) : null;
     const noise = samples ? samples[Math.floor(noisePhase * samples.length)] : 0;
-    const cv = {...raw, keyCV: keyboardPitchCV, noise,
+    const cv = {...raw, keyCV: keyboardPitchCV, linkCV: linkedVoltage / 1.2, noise,
       random: raw.random * value('randomLevel1') / 100,
       random2: raw.random2 * value('randomLevel2') / 100};
     const effectiveZero = (id, input) => Math.max(0, Math.min(10,

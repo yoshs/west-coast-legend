@@ -47,61 +47,65 @@ function stageEvent(bank, index, randomState, voltages = liveStageVoltages, time
     event: controlEvent(
       bank === 'A' || !sendsGate('A') ? voltages.A : undefined,
       bank === 'B' || !sendsGate('B') ? voltages.B : undefined,
-      randomState, time
+      randomState, time, voltages === liveStageVoltages ? undefined : 0
     )
   };
 }
 
-function schedule() {
-  if (!canSchedule()) return;
-  if (nextTime < audio.currentTime) nextTime = audio.currentTime + 0.02;
-  const clock = get('clock').value;
-  if (chained) {
-    scheduleChain();
-    return;
+function advanceA(time, pulser = false) {
+  const index = stepIndex % value('stages');
+  if (synced && sequencerB.running && !sendsGate('B')) {
+    liveStageVoltages.B = stageVoltage('B', sequencerB.index % value('stagesB'));
   }
-  if (clock === 'keys' || (clock === 'pulser' && get('pulser').value === 'once')) return;
-  while (nextTime < audio.currentTime + 0.085) {
-    const index = stepIndex % value('stages');
-    if (synced && sequencerB.running && !sendsGate('B')) {
-      liveStageVoltages.B = stageVoltage('B', sequencerB.index % value('stagesB'));
+  const {enabled, event} = stageEvent('A', index, undefined, liveStageVoltages, time);
+  if (enabled) sound(time, event, value('base'), 'A');
+  if (synced && sequencerB.running) advanceB(time);
+  sendClockLink('A', time, liveStageVoltages.A, pulser);
+  const marker = setTimeout(() => {
+    markers.delete(marker);
+    if (running) {
+      if (chained) highlightB(-1);
+      highlight(index);
     }
-    const {enabled, event} = stageEvent('A', index, undefined, liveStageVoltages, nextTime);
-    if (enabled) sound(nextTime, event, value('base'), 'A');
-    if (synced && sequencerB.running) advanceB(nextTime);
-    const marker = setTimeout(() => {
-      markers.delete(marker);
-      if (running) highlight(index);
-    }, (nextTime - audio.currentTime) * 1000);
-    markers.add(marker);
-    nextTime += clock === 'pulser' ? event.period : tempoInterval('A');
-    stepIndex = (stepIndex + 1) % value('stages');
+  }, Math.max(0, (time - audio.currentTime) * 1000));
+  markers.add(marker);
+  stepIndex = (index + 1) % value('stages');
+  return event;
+}
+
+function advanceChain(time) {
+  if (chainBank === 'A') {
+    advanceA(time);
+    if (stepIndex === 0) chainBank = 'B';
+  } else {
+    advanceB(time);
+    if (sequencerB.index === 0) chainBank = 'A';
   }
 }
 
-function scheduleChain() {
+function receiveClockLink(bank, time) {
+  if (bank === 'A' && running) {
+    if (chained) advanceChain(time);
+    else advanceA(time);
+  } else if (bank === 'B' && sequencerB.running && !synced && !chained) {
+    advanceB(time);
+  }
+}
+
+function schedule() {
+  if (!canSchedule() || externalClockFor('A')) return;
+  if (nextTime < audio.currentTime) nextTime = audio.currentTime + 0.02;
+  const clock = get('clock').value;
+  if (!chained && (clock === 'keys' || (clock === 'pulser' && get('pulser').value === 'once'))) return;
   while (nextTime < audio.currentTime + 0.085) {
-    const bank = chainBank;
-    const time = nextTime;
-    if (bank === 'A') {
-      const index = stepIndex % value('stages');
-      const {enabled, event} = stageEvent('A', index, undefined, liveStageVoltages, time);
-      if (enabled) sound(time, event, value('base'), 'A');
-      const marker = setTimeout(() => {
-        markers.delete(marker);
-        if (running && chained) {
-          highlightB(-1);
-          highlight(index);
-        }
-      }, (time - audio.currentTime) * 1000);
-      markers.add(marker);
-      stepIndex = (index + 1) % value('stages');
-      if (stepIndex === 0) chainBank = 'B';
+    if (chained) {
+      const interval = tempoInterval(chainBank);
+      advanceChain(nextTime);
+      nextTime += interval;
     } else {
-      advanceB(time);
-      if (sequencerB.index === 0) chainBank = 'A';
+      const event = advanceA(nextTime, clock === 'pulser');
+      nextTime += clock === 'pulser' ? event.period : tempoInterval('A');
     }
-    nextTime += tempoInterval(bank);
   }
 }
 
@@ -148,6 +152,7 @@ function advanceB(time) {
   const index = sequence.index % value('stagesB');
   const {enabled, event} = stageEvent('B', index, undefined, liveStageVoltages, time);
   if (enabled) sound(time, event, value('base'), 'B');
+  sendClockLink('B', time, liveStageVoltages.B);
   const marker = setTimeout(() => {
     sequence.markers.delete(marker);
     if (sequence.running) {
@@ -160,7 +165,7 @@ function advanceB(time) {
 }
 
 function scheduleB() {
-  if (!canSchedule()) return;
+  if (!canSchedule() || externalClockFor('B')) return;
   const sequence = sequencerB;
   if (sequence.nextTime < audio.currentTime) sequence.nextTime = audio.currentTime + 0.02;
   while (sequence.nextTime < audio.currentTime + 0.085) {
@@ -275,7 +280,7 @@ get('chain').onclick = () => changeClockMode('chain');
 async function playKey(key, advance, glide, sustain = false, fromPulser = false) {
   try {
     await enableAudio();
-    advance = advance && !chained;
+    advance = advance && !chained && !externalClockFor('A');
     const index = (stepIndex || 0) % value('stages');
     if (advance) liveStageVoltages.A = stageVoltage('A', index);
     const voltageA = advance || !sendsGate('A') ? liveStageVoltages.A : undefined;
@@ -287,7 +292,9 @@ async function playKey(key, advance, glide, sustain = false, fromPulser = false)
     const release = trigger
       ? sound(time, controlEvent(voltageA, voltageB, undefined, time), key, 'manual', liveGraph, glide, sustain ? {} : null)
       : undefined;
+    if (fromPulser) sendClockLink('pulser', time);
     if (advance) {
+      sendClockLink('A', time, voltageA);
       if (synced && sequencerB.running) advanceB(time);
       highlight(index);
       stepIndex = (index + 1) % value('stages');

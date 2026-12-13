@@ -58,12 +58,13 @@ const sources = [
   ['invEnv', 'Inverted Envelope', 'Inv EG'],
   ['random', 'Random Voltage 1', 'Rand 1'],
   ['random2', 'Random Voltage 2', 'Rand 2'],
-  ['keyCV', 'Keyboard Pitch CV', 'Key CV']
+  ['keyCV', 'Keyboard Pitch CV', 'Key CV'],
+  ['linkCV', 'Clock Link CV In', 'Link CV']
 ];
 const patches = new Map();
 const outputs = new Map();
 const inputs = new Map();
-const colors = ['#65c5ff', '#3da98c', '#70d6c1', '#92dab0', '#f6d251', '#e7a7eb', '#99a8ff', '#ff9f50', '#ffa99a', '#c0a3f4', '#e8d1ef', '#ffca96'];
+const colors = ['#65c5ff', '#3da98c', '#70d6c1', '#92dab0', '#f6d251', '#e7a7eb', '#99a8ff', '#ff9f50', '#ffa99a', '#c0a3f4', '#e8d1ef', '#ffca96', '#71d3f3'];
 const instructions = get('patch-hint').textContent;
 let selectedOutput = null;
 
@@ -109,7 +110,7 @@ for (const [index, [source, label, shortLabel]] of sources.entries()) {
   const color = colors[index];
   outputs.set(source, {label, color, ...makeJack('outputs', label, shortLabel, color, true, () => selectOutput(source))});
   for (const [destination] of destinations) {
-    const sampled = ['step', 'random', 'random2', 'inverted', 'invertedB'].includes(source);
+    const sampled = ['step', 'random', 'random2', 'inverted', 'invertedB', 'linkCV'].includes(source);
     const sampledCV = sampled || ['stepB', 'keyCV', 'noise', 'lfo'].includes(source);
     if (destination === 'period' && !sampled && source !== 'keyCV' && source !== 'noise') continue;
     if ((destination === 'zeroA' || destination === 'zeroB') && !sampledCV) continue;
