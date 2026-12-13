@@ -14,10 +14,10 @@ function buildLoopPlan(loopCount) {
   const randomState = createRandomVoltageState();
   const voltages = {};
   const envelopes = [];
-  const trackEnvelope = connected('invEnv', 'zeroA') || connected('invEnv', 'zeroB');
+  const trackEnvelope = ['zeroA', 'zeroB'].some(input => connected('env', input) || connected('invEnv', input));
   let time = 0;
   function appendStage(source, index) {
-    const sample = sampleInvertedEnvelope(envelopes, time);
+    const sample = sampleEnvelope(envelopes, time);
     const {enabled, event} = stageEvent(source, index, randomState, voltages, time, sample);
     if (enabled) {
       notes.push({time, event});

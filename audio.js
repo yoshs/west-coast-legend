@@ -186,15 +186,15 @@ function sampleModOscillator(time) {
   }
 }
 
-function sampleInvertedEnvelope(envelopes, time) {
+function sampleEnvelope(envelopes, time) {
   let previous;
   for (const envelope of envelopes) {
     if (envelope.start < time - 0.000001 && (!previous || envelope.start >= previous.start)) previous = envelope;
   }
   if (!previous || time >= previous.end) return 0;
-  if (time < previous.peak) return -(time - previous.start) / (previous.peak - previous.start);
-  if (time <= previous.release) return -1;
-  return -(previous.end - time) / (previous.end - previous.release);
+  if (time < previous.peak) return (time - previous.start) / (previous.peak - previous.start);
+  if (time <= previous.release) return 1;
+  return (previous.end - time) / (previous.end - previous.release);
 }
 
 function rememberEnvelope(envelopes, envelope) {
@@ -202,7 +202,7 @@ function rememberEnvelope(envelopes, envelope) {
   if (envelopes.length > 256) envelopes.shift();
 }
 
-function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time = audio?.currentTime ?? 0, useLinkedCV = true, previousInvEnvelope = sampleInvertedEnvelope(liveGraph?.envelopes ?? [], time)) {
+function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time = audio?.currentTime ?? 0, useLinkedCV = true, previousEnvelope = sampleEnvelope(liveGraph?.envelopes ?? [], time)) {
   const offsetFor = (signals, dest) => Object.entries(signals).reduce((sum, [source, amount]) =>
     sum + (connected(source, dest) ? amount : 0), 0);
   const raw = {step: ((voltage ?? value('stageZero')) - value('stageZero')) / 1.2,
@@ -225,7 +225,7 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time 
     const effectiveZero = (id, input) => Math.max(0, Math.min(10,
       value(id) + 1.2 * (offsetFor(cv, input) + linkedOffset(input) +
         (connected('lfo', input) ? stageZeroMod : 0) +
-        (connected('invEnv', input) ? previousInvEnvelope : 0))));
+        previousEnvelope * (Number(connected('env', input)) - Number(connected('invEnv', input))))));
     const scaleA = dest === 'pitch' ? value('stageScale') / 10 : 1;
     const scaleB = dest === 'pitch' ? value('stageScaleB') / 10 : 1;
     const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2 * scaleA;
