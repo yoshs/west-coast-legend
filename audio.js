@@ -185,6 +185,7 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages) {
     random2: nextRandomVoltage(get('randomMode2').value, randomState[1])};
   const noisePhase = Math.random();
   raw.inverted = -raw.step;
+  raw.invertedB = -raw.stepB;
   function currentOffset(dest) {
     const noiseNeeded = (!noiseAudioDestinations.has(dest) && connected('noise', dest)) ||
       connected('noise', 'zeroA') || connected('noise', 'zeroB');
@@ -197,7 +198,7 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages) {
       value(id) + 1.2 * offsetFor(cv, input)));
     const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2;
     const stepB = voltageB === undefined ? 0 : (voltageB - effectiveZero('stageZeroB', 'zeroB')) / 1.2;
-    return offsetFor({...cv, step, stepB, inverted: -step,
+    return offsetFor({...cv, step, stepB, inverted: -step, invertedB: -stepB,
       noise: noiseAudioDestinations.has(dest) ? 0 : noise}, dest);
   }
   return {
