@@ -20,6 +20,21 @@ function sendsGate(bank) {
   return get('gate-trigger' + bank).value === 'on';
 }
 
+for (const bank of ['A', 'B']) {
+  const setting = get('gate-trigger' + bank);
+  const toggle = get('gate-toggle' + bank);
+  const state = get('gate-state' + bank);
+  setting.addEventListener('input', () => {
+    const enabled = sendsGate(bank);
+    toggle.setAttribute('aria-pressed', String(enabled));
+    state.textContent = enabled ? 'On' : 'Off';
+  });
+  toggle.onclick = () => {
+    setting.value = sendsGate(bank) ? 'off' : 'on';
+    setting.dispatchEvent(new Event('input'));
+  };
+}
+
 function stageVoltage(bank, index) {
   return Number((bank === 'A' ? steps : stepsB)[index].slider.value);
 }

@@ -3,7 +3,7 @@
 const patchStorageKey = 'easel-study-patches-v1';
 const savedPatches = get('saved-patches');
 const libraryStatus = get('library-status');
-const libraryControls = [...document.querySelectorAll('label.control input, label.control select, #octave, #arp-mode')];
+const libraryControls = [...document.querySelectorAll('label.control input, label.control select, #octave, #arp-mode, #gate-triggerA, #gate-triggerB')];
 function snapshotSteps(sequenceSteps) {
   return sequenceSteps.map(step => ({value: step.slider.value, enabled: step.button.getAttribute('aria-pressed') === 'true'}));
 }
