@@ -47,19 +47,19 @@ function stageEvent(bank, index, randomState, voltages = liveStageVoltages, time
     event: controlEvent(
       bank === 'A' || !sendsGate('A') ? voltages.A : undefined,
       bank === 'B' || !sendsGate('B') ? voltages.B : undefined,
-      randomState, time, voltages === liveStageVoltages ? undefined : 0
+      randomState, time, voltages === liveStageVoltages
     )
   };
 }
 
 function advanceA(time, pulser = false) {
   const index = stepIndex % value('stages');
-  if (synced && sequencerB.running && !sendsGate('B')) {
+  if (synced && sequencerB.running && !externalClockFor('B') && !sendsGate('B')) {
     liveStageVoltages.B = stageVoltage('B', sequencerB.index % value('stagesB'));
   }
   const {enabled, event} = stageEvent('A', index, undefined, liveStageVoltages, time);
   if (enabled) sound(time, event, value('base'), 'A');
-  if (synced && sequencerB.running) advanceB(time);
+  if (synced && sequencerB.running && !externalClockFor('B')) advanceB(time);
   sendClockLink('A', time, liveStageVoltages.A, pulser);
   const marker = setTimeout(() => {
     markers.delete(marker);
@@ -83,22 +83,28 @@ function advanceChain(time) {
   }
 }
 
+function chainClockBank() {
+  return chainBank === 'B' && externalClockFor('B') ? 'B' : 'A';
+}
+
 function receiveClockLink(bank, time) {
-  if (bank === 'A' && running) {
-    if (chained) advanceChain(time);
-    else advanceA(time);
-  } else if (bank === 'B' && sequencerB.running && !synced && !chained) {
+  if (chained) {
+    if (running && bank === chainClockBank()) advanceChain(time);
+  } else if (bank === 'A' && running) {
+    advanceA(time);
+  } else if (bank === 'B' && sequencerB.running) {
     advanceB(time);
   }
 }
 
 function schedule() {
-  if (!canSchedule() || externalClockFor('A')) return;
+  if (!canSchedule() || (!chained && externalClockFor('A'))) return;
   if (nextTime < audio.currentTime) nextTime = audio.currentTime + 0.02;
   const clock = get('clock').value;
   if (!chained && (clock === 'keys' || (clock === 'pulser' && get('pulser').value === 'once'))) return;
   while (nextTime < audio.currentTime + 0.085) {
     if (chained) {
+      if (externalClockFor(chainClockBank())) return;
       const interval = tempoInterval(chainBank);
       advanceChain(nextTime);
       nextTime += interval;
@@ -295,7 +301,7 @@ async function playKey(key, advance, glide, sustain = false, fromPulser = false)
     if (fromPulser) sendClockLink('pulser', time);
     if (advance) {
       sendClockLink('A', time, voltageA);
-      if (synced && sequencerB.running) advanceB(time);
+      if (synced && sequencerB.running && !externalClockFor('B')) advanceB(time);
       highlight(index);
       stepIndex = (index + 1) % value('stages');
     }

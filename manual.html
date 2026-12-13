@@ -125,7 +125,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <section id="patch">
 <h2>Patch Field</h2>
 <div class="reference">
-<figure><a href="manual-images/patch.webp?v=b1b787e68777" aria-label="上段のCV出力、下段のCV入力、ケーブル一覧を拡大"><img src="manual-images/patch.webp?v=b1b787e68777" width="827" height="408" alt="上段のCV出力、下段のCV入力、ケーブル一覧" loading="lazy"></a>
+<figure><a href="manual-images/patch.webp?v=647f393e92ed" aria-label="上段のCV出力、下段のCV入力、ケーブル一覧を拡大"><img src="manual-images/patch.webp?v=647f393e92ed" width="827" height="408" alt="上段のCV出力、下段のCV入力、ケーブル一覧" loading="lazy"></a>
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>接続と解除</dt><dd>上段の CV Outputs から出力を選び、下段の CV Inputs の入力を押します。同じ組み合わせをもう一度押すか、下のケーブル名を押すと解除できます。</dd><dt>Sequencer A / B、Invert Seq CV A / B</dt><dd>各ステップの電圧と、Stage Zero を中心に極性を反転した電圧です。たとえば Inv B を Timbre に送ると、B の電圧が高いステップほど倍音の変化が逆向きになります。</dd><dt>Pulser / Noise / Mod Osc</dt><dd>パルス、選択中のノイズ、Modulation Oscillator の波形を送ります。送れる入力の組み合わせは出力によって異なります。</dd><dt>Envelope / Inverted Envelope</dt><dd>発音時の時間変化を送ります。Inverted Envelope は反転した形で、Mod Index と Timbre に接続できます。</dd><dt>Random Voltage 1 / 2、Keyboard Pitch CV</dt><dd>ランダム電圧または鍵盤の音程に応じたCVを送ります。</dd><dt>Period、Pitch、Timbre、Mod Frequency、Modulation Index</dt><dd>Pulserの周期、Complex Oscillatorの音程・倍音、Modulation Oscillatorの周波数・深さをそれぞれ変調します。</dd><dt>Gate 1 / 2、Filter Cutoff</dt><dd>ゲートの開き具合やローパスフィルターの明るさを変調します。Filter Cutoff は Patch Field にある入力です。</dd><dt>Attack / Decay、Stage Zero A / B</dt><dd>エンベロープの立ち上がり・減衰時間や、各シーケンサーの基準電圧を変調します。 Mod Osc を Stage Zero A / B に送ると、ステップごとに波形の値を読み取り、基準電圧を動かします。</dd></dl>
 </div>
@@ -160,12 +160,13 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 </section>
 <section id="window-sync">
 <h2>Clock Sync</h2>
-<figure><a href="manual-images/clock-link.webp?v=666078b204ad"><img src="manual-images/clock-link.webp?v=666078b204ad" width="827" height="259" alt="Clock Syncのロール、クロックとCVの接続先" loading="lazy"></a></figure>
+<figure><a href="manual-images/clock-link.webp?v=6b78b269d6fa"><img src="manual-images/clock-link.webp?v=6b78b269d6fa" width="827" height="526" alt="Clock Syncのロール、クロックとCVの接続先" loading="lazy"></a></figure>
 <dl>
 <dt>Role</dt><dd>同じブラウザーでシンセを2つのウィンドウに開き、送り側を Master、受け側を Slave にします。初期値は Off です。</dd>
-<dt>Clock Out / CV Out</dt><dd>Master の Clock Out に Sequencer A、Sequencer B、Pulser のいずれかを選びます。CV Out からは A または B のステップ電圧を別に送れます。Unpatched では送信しません。ローカルの Sync や Chain を切り替えても、配線は選び直されません。</dd>
-<dt>Clock In</dt><dd>Slave で受信先のシーケンサーを選び、Run を押して待機します。ローカルの Sync または Chain を受信クロックで進めたいときは Sequencer A に接続します。Master を止めると次のクロックが届くまで待機します。</dd>
-<dt>Link CV</dt><dd>Slave の Patch Field で Link CV を選び、Pitch や Timbre などの入力につなぎます。別ウィンドウから送られるCVを使った演奏は Record Performance で録音できます。</dd>
+<dt>Sync Out</dt><dd>Master で A Clock、B Clock、Pulser のうち送りたい出力を選び、Clock Out につなぎます。AとBの両方をつなぐと、別々のクロックとして届きます。A CV と B CV も、必要なものを CV Out につなぎます。Sync や Chain を切り替えても配線は自動で変わりません。</dd>
+<dt>Sync In</dt><dd>Slave で Remote A、Remote B、Remote Pulser を選び、進めたいローカルの Sequencer A または B につなぎます。たとえば Remote A → Sequencer B と Remote B → Sequencer A を同時に接続できます。Run を押すと受信待ちになります。</dd>
+<dt>ローカルの Sync / Chain</dt><dd>Sync では B に受信クロックをパッチした場合、そのクロックで B が進みます。Chain では A の受信クロックでチェーン全体を進められます。B にも受信クロックをつなぐと、B の区間は B 宛てのクロックで進みます。</dd>
+<dt>Link CV A / B</dt><dd>Slave のメイン Patch Field で受信した A・B のCVを個別に選び、Pitch や Timbre につなぎます。別ウィンドウのCVを使った演奏は Record Performance で録音できます。</dd>
 </dl>
 <p><a href="./">シンセにもどる</a></p>
 </section>

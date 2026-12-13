@@ -303,3 +303,15 @@ input[type=range].fader::-moz-range-thumb{width:17px;height:11px;background:var(
 .manager-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .manager-actions button{min-height:44px}
 #delete-preset:enabled{background:#9a2c29;color:#fff}
+
+
+.clock-patchbays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.clock-patchbay{padding:12px;border-radius:5px;min-width:0}
+.clock-patchbay h3{margin:0 0 8px;color:#b9f3ff;font-size:14px}
+.clock-patchfield{position:relative}
+.clock-patchfield .jack-row:first-of-type{margin-bottom:56px}
+.clock-patchfield .jack{font-size:11px;min-height:44px}
+.clock-patch-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.clock-patch-cables{display:flex;flex-wrap:wrap;gap:5px}
+.clock-patch-cables button{min-height:36px;font-size:11px;border-left:3px solid var(--cable);background:#f4f2e8;color:#253453}
+@media(max-width:720px){.clock-patchbays{grid-template-columns:1fr}}

@@ -59,12 +59,13 @@ const sources = [
   ['random', 'Random Voltage 1', 'Rand 1'],
   ['random2', 'Random Voltage 2', 'Rand 2'],
   ['keyCV', 'Keyboard Pitch CV', 'Key CV'],
-  ['linkCV', 'Clock Link CV In', 'Link CV']
+  ['linkCV', 'Clock Link CV A', 'Link CV A'],
+  ['linkCVB', 'Clock Link CV B', 'Link CV B']
 ];
 const patches = new Map();
 const outputs = new Map();
 const inputs = new Map();
-const colors = ['#65c5ff', '#3da98c', '#70d6c1', '#92dab0', '#f6d251', '#e7a7eb', '#99a8ff', '#ff9f50', '#ffa99a', '#c0a3f4', '#e8d1ef', '#ffca96', '#71d3f3'];
+const colors = ['#65c5ff', '#3da98c', '#70d6c1', '#92dab0', '#f6d251', '#e7a7eb', '#99a8ff', '#ff9f50', '#ffa99a', '#c0a3f4', '#e8d1ef', '#ffca96', '#71d3f3', '#a4de9c'];
 const instructions = get('patch-hint').textContent;
 let selectedOutput = null;
 
@@ -110,7 +111,7 @@ for (const [index, [source, label, shortLabel]] of sources.entries()) {
   const color = colors[index];
   outputs.set(source, {label, color, ...makeJack('outputs', label, shortLabel, color, true, () => selectOutput(source))});
   for (const [destination] of destinations) {
-    const sampled = ['step', 'random', 'random2', 'inverted', 'invertedB', 'linkCV'].includes(source);
+    const sampled = ['step', 'random', 'random2', 'inverted', 'invertedB', 'linkCV', 'linkCVB'].includes(source);
     const sampledCV = sampled || ['stepB', 'keyCV', 'noise', 'lfo'].includes(source);
     if (destination === 'period' && !sampled && source !== 'keyCV' && source !== 'noise') continue;
     if ((destination === 'zeroA' || destination === 'zeroB') && !sampledCV) continue;
@@ -137,20 +138,16 @@ for (const [destination, label, shortLabel] of destinations) {
   })});
 }
 
-function drawCables() {
-  const canvas = get('cables');
+function drawCables(canvas, connections) {
   const bounds = canvas.getBoundingClientRect();
   const scale = window.devicePixelRatio || 1;
   canvas.width = bounds.width * scale;
   canvas.height = bounds.height * scale;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  for (const [key, patch] of patches) {
-    if (!patch.checked) continue;
-    const [source, destination] = key.split(':');
-    const jack = outputs.get(source);
+  for (const [jack, input] of connections) {
     const start = jack.socket.getBoundingClientRect();
-    const end = inputs.get(destination).socket.getBoundingClientRect();
+    const end = input.socket.getBoundingClientRect();
     const x = start.left + start.width / 2 - bounds.left;
     const y = start.top + start.height / 2 - bounds.top;
     const toX = end.left + end.width / 2 - bounds.left;
@@ -165,6 +162,16 @@ function drawCables() {
     ctx.lineWidth = 3.5;
     ctx.stroke();
   }
+}
+
+function drawMainCables() {
+  const connections = [];
+  for (const [key, patch] of patches) {
+    if (!patch.checked) continue;
+    const [source, destination] = key.split(':');
+    connections.push([outputs.get(source), inputs.get(destination)]);
+  }
+  drawCables(get('cables'), connections);
 }
 
 function refreshPatches() {
@@ -193,10 +200,10 @@ function refreshPatches() {
   }
   for (const [key, jack] of outputs) jack.button.classList.toggle('is-patched', connectedOutputs.has(key));
   for (const [key, jack] of inputs) jack.button.classList.toggle('is-patched', connectedInputs.has(key));
-  drawCables();
+  drawMainCables();
 }
 
-new ResizeObserver(drawCables).observe(get('patchfield'));
+new ResizeObserver(drawMainCables).observe(get('patchfield'));
 refreshPatches();
 
 get('range').onchange = () => get('rate').dispatchEvent(new Event('input'));
