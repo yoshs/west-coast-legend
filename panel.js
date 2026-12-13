@@ -33,7 +33,18 @@ function createSteps(container, name, voltages) {
 const steps = createSteps('steps', 'A', [0, 0.7, 0.3, 1.2, 0.5]);
 const stepsB = createSteps('stepsB', 'B', [0, 0.3, 0.7, 1.0, 1.2]);
 const destinations = [
-  ['pitch', 'Complex Pitch', 'Pitch'], ['gate', 'Gate 1 Level', 'Gate 1'], ['attack', 'Attack', 'Atk'], ['decay', 'Decay', 'Dcy'], ['filter', 'Filter Cutoff', 'Cutoff'], ['timbre', 'Timbre'], ['modPitch', 'Mod Frequency', 'Mod Hz'], ['gate2', 'Gate 2'], ['period', 'Pulser Period', 'Period'], ['modIndex', 'Modulation Index', 'Index'], ['zeroA', 'Stage Zero A', 'Zero A'], ['zeroB', 'Stage Zero B', 'Zero B']
+  ['zeroA', 'Stage Zero A', 'Zero A'],
+  ['zeroB', 'Stage Zero B', 'Zero B'],
+  ['period', 'Pulser Period', 'Period'],
+  ['attack', 'Attack', 'Atk'],
+  ['decay', 'Decay', 'Dcy'],
+  ['modPitch', 'Mod Frequency', 'Mod Hz'],
+  ['modIndex', 'Modulation Index', 'Index'],
+  ['timbre', 'Timbre'],
+  ['pitch', 'Complex Pitch', 'Pitch'],
+  ['gate2', 'Gate 2'],
+  ['gate', 'Gate 1 Level', 'Gate 1'],
+  ['filter', 'Filter Cutoff', 'Cutoff']
 ];
 const sources = [
   ['step', 'Sequencer A', 'Seq A'], ['stepB', 'Sequencer B', 'Seq B'], ['lfo', 'Mod Oscillator', 'Mod Osc'], ['random', 'Random Voltage 1', 'Rand 1'], ['random2', 'Random Voltage 2', 'Rand 2'], ['pulse', 'Pulser'], ['env', 'Envelope Generator', 'Env'], ['inverted', 'Invert Seq CV A', 'Inv A'], ['invertedB', 'Invert Seq CV B', 'Inv B'], ['invEnv', 'Inverted Envelope', 'Inv EG'], ['keyCV', 'Keyboard Pitch CV', 'Key CV'], ['noise', 'Noise Generator', 'Noise']
