@@ -36,7 +36,7 @@ const destinations = [
   ['pitch', 'Complex Pitch', 'Pitch'], ['gate', 'Gate 1 Level', 'Gate 1'], ['attack', 'Attack', 'Atk'], ['decay', 'Decay', 'Dcy'], ['filter', 'Filter Cutoff', 'Cutoff'], ['timbre', 'Timbre'], ['modPitch', 'Mod Frequency', 'Mod Hz'], ['gate2', 'Gate 2'], ['period', 'Pulser Period', 'Period'], ['modIndex', 'Modulation Index', 'Index'], ['zeroA', 'Stage Zero A', 'Zero A'], ['zeroB', 'Stage Zero B', 'Zero B']
 ];
 const sources = [
-  ['step', 'Sequencer A', 'Seq A'], ['stepB', 'Sequencer B', 'Seq B'], ['lfo', 'Mod Oscillator', 'Mod Osc'], ['random', 'Random Voltage 1', 'Rand 1'], ['random2', 'Random Voltage 2', 'Rand 2'], ['pulse', 'Pulser'], ['env', 'Envelope Generator', 'Env'], ['inverted', 'Inverted Stage', 'Inv CV'], ['invertedB', 'Inverted Sequencer B', 'Inv B'], ['invEnv', 'Inverted Envelope', 'Inv EG'], ['keyCV', 'Keyboard Pitch CV', 'Key CV'], ['noise', 'Noise Generator', 'Noise']
+  ['step', 'Sequencer A', 'Seq A'], ['stepB', 'Sequencer B', 'Seq B'], ['lfo', 'Mod Oscillator', 'Mod Osc'], ['random', 'Random Voltage 1', 'Rand 1'], ['random2', 'Random Voltage 2', 'Rand 2'], ['pulse', 'Pulser'], ['env', 'Envelope Generator', 'Env'], ['inverted', 'Invert Stage A', 'Inv A'], ['invertedB', 'Invert Stage B', 'Inv B'], ['invEnv', 'Inverted Envelope', 'Inv EG'], ['keyCV', 'Keyboard Pitch CV', 'Key CV'], ['noise', 'Noise Generator', 'Noise']
 ];
 const patches = new Map();
 const outputs = new Map();
