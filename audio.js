@@ -207,8 +207,10 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time 
       random2: raw.random2 * value('randomLevel2') / 100};
     const effectiveZero = (id, input) => Math.max(0, Math.min(10,
       value(id) + 1.2 * (offsetFor(cv, input) + (connected('lfo', input) ? stageZeroMod : 0))));
-    const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2;
-    const stepB = voltageB === undefined ? 0 : (voltageB - effectiveZero('stageZeroB', 'zeroB')) / 1.2;
+    const scaleA = dest === 'pitch' ? value('stageScale') / 10 : 1;
+    const scaleB = dest === 'pitch' ? value('stageScaleB') / 10 : 1;
+    const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2 * scaleA;
+    const stepB = voltageB === undefined ? 0 : (voltageB - effectiveZero('stageZeroB', 'zeroB')) / 1.2 * scaleB;
     return offsetFor({...cv, step, stepB, inverted: -step, invertedB: -stepB,
       noise: noiseAudioDestinations.has(dest) ? 0 : noise}, dest);
   }

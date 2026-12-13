@@ -80,7 +80,7 @@ function scheduleHeldVoiceRefresh() {
 
 for (const id of [
   'wave', 'timbre', 'range', 'rate', 'modWave', 'modMode', 'index',
-  'gate1', 'gate2', 'gateSource', 'gateLevel', 'opening', 'period', 'noiseColor', 'noiseBits', 'stageZero', 'stageZeroB', 'randomLevel1', 'randomLevel2'
+  'gate1', 'gate2', 'gateSource', 'gateLevel', 'opening', 'period', 'noiseColor', 'noiseBits', 'stageZero', 'stageZeroB', 'stageScale', 'stageScaleB', 'randomLevel1', 'randomLevel2'
 ]) {
   get(id).addEventListener('input', scheduleHeldVoiceRefresh);
 }

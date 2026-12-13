@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ウエストコーストレジェンド</title>
-<link rel="stylesheet" href="styles.css?v=e3fb60093940">
-<script src="audio.js?v=74c7aa88d42b" defer></script>
-<script src="panel.js?v=be3ba5ce394a" defer></script>
+<link rel="stylesheet" href="styles.css?v=a76f1d89bd60">
+<script src="audio.js?v=5b1740772454" defer></script>
+<script src="panel.js?v=a40f34de4d4a" defer></script>
 <script src="sequencers.js?v=772614306ba6" defer></script>
-<script src="keyboard.js?v=cda2236e6d7a" defer></script>
+<script src="keyboard.js?v=90c134e9079f" defer></script>
 <script src="patch-library.js?v=d8e539e98392" defer></script>
 <script src="wav-export.js?v=c49161776bbf" defer></script>
 <main>
@@ -27,6 +27,7 @@
 <div class="steps" id="steps"></div>
 <label class="control">Tempo <output for="tempo"></output><input id="tempo" type="range" min="40" max="220" value="107" data-unit=" BPM"></label>
 <label class="control">Stage Zero <output for="stageZero"></output><input id="stageZero" type="range" min="0" max="10" step="0.01" value="0" data-unit=" V"></label>
+<label class="control">Stage Scale <output for="stageScale"></output><input id="stageScale" type="range" min="2" max="10" step="0.1" value="10" data-unit=" V"></label>
 <p class="hint">Stage outputs 0–10 V. Stage Zero sets the voltage that leaves a patched parameter unchanged. Toggle each stage with its number.</p>
 <p class="transport-status" id="status" role="status"></p>
 </section>
@@ -37,6 +38,7 @@
 <div class="steps" id="stepsB"></div>
 <label class="control">Tempo B <output for="tempoB"></output><input id="tempoB" type="range" min="40" max="220" value="83" data-unit=" BPM"></label>
 <label class="control">Stage Zero B <output for="stageZeroB"></output><input id="stageZeroB" type="range" min="0" max="10" step="0.01" value="0" data-unit=" V"></label>
+<label class="control">Stage Scale B <output for="stageScaleB"></output><input id="stageScaleB" type="range" min="2" max="10" step="0.1" value="10" data-unit=" V"></label>
 
 <p class="transport-status" id="statusB" role="status"></p>
 </section>
