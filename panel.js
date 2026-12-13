@@ -110,7 +110,7 @@ for (const [index, [source, label, shortLabel]] of sources.entries()) {
   outputs.set(source, {label, color, ...makeJack('outputs', label, shortLabel, color, true, () => selectOutput(source))});
   for (const [destination] of destinations) {
     const sampled = ['step', 'random', 'random2', 'inverted', 'invertedB'].includes(source);
-    const sampledCV = sampled || ['stepB', 'keyCV', 'noise', 'lfo'].includes(source);
+    const sampledCV = sampled || ['stepB', 'keyCV', 'noise', 'lfo', 'invEnv'].includes(source);
     if (destination === 'period' && !sampled && source !== 'keyCV' && source !== 'noise') continue;
     if ((destination === 'zeroA' || destination === 'zeroB') && !sampledCV) continue;
     patches.set(source + ':' + destination, {checked: (source === 'step' || source === 'stepB') && destination === 'pitch'});

@@ -70,9 +70,9 @@ function scheduleHeldVoiceRefresh() {
     const time = audio.currentTime + 0.003;
     for (const [midi, voice] of sustainedKeys) {
       if (!voice.event || voice.graph !== liveGraph) continue;
-      const refreshed = sound(time, voice.event, midi, 'manual', liveGraph, undefined, {refresh: true});
+      const refreshed = sound(time, voice.event, midi, 'manual', liveGraph, undefined, {refresh: true, envelope: voice.envelope});
       if (!refreshed) continue;
-      voice.release(0.05);
+      voice.release(0.05, true);
       sustainedKeys.set(midi, refreshed);
     }
   }, 45);

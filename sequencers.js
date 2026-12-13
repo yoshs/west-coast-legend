@@ -39,7 +39,7 @@ function stageVoltage(bank, index) {
   return Number((bank === 'A' ? steps : stepsB)[index].slider.value);
 }
 
-function stageEvent(bank, index, randomState, voltages = liveStageVoltages, time) {
+function stageEvent(bank, index, randomState, voltages = liveStageVoltages, time, previousInvEnvelope) {
   const step = (bank === 'A' ? steps : stepsB)[index];
   voltages[bank] = stageVoltage(bank, index);
   return {
@@ -47,7 +47,7 @@ function stageEvent(bank, index, randomState, voltages = liveStageVoltages, time
     event: controlEvent(
       bank === 'A' || !sendsGate('A') ? voltages.A : undefined,
       bank === 'B' || !sendsGate('B') ? voltages.B : undefined,
-      randomState, time, voltages === liveStageVoltages
+      randomState, time, voltages === liveStageVoltages, previousInvEnvelope
     )
   };
 }

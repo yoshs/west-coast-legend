@@ -13,10 +13,16 @@ function buildLoopPlan(loopCount) {
   const notes = [];
   const randomState = createRandomVoltageState();
   const voltages = {};
+  const envelopes = [];
+  const trackEnvelope = connected('invEnv', 'zeroA') || connected('invEnv', 'zeroB');
   let time = 0;
   function appendStage(source, index) {
-    const {enabled, event} = stageEvent(source, index, randomState, voltages, time);
-    if (enabled) notes.push({time, event});
+    const sample = sampleInvertedEnvelope(envelopes, time);
+    const {enabled, event} = stageEvent(source, index, randomState, voltages, time, sample);
+    if (enabled) {
+      notes.push({time, event});
+      if (trackEnvelope) rememberEnvelope(envelopes, noteEnvelope(time, event.offset, audio?.sampleRate ?? 44100));
+    }
     return event;
   }
 

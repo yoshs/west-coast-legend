@@ -58,7 +58,7 @@ function createAudioGraph(audio, destination = audio.destination) {
   effectParameters.set('delayTime', delay.delayTime);
   effectParameters.set('delayFeedback', feedback.gain);
   for (const [id, param] of effectParameters) param.value = effectValues[id]();
-  return {audio, master, effectParameters, output};
+  return {audio, master, effectParameters, output, envelopes: []};
 }
 
 let liveGraph;
@@ -186,7 +186,23 @@ function sampleModOscillator(time) {
   }
 }
 
-function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time = audio?.currentTime ?? 0, useLinkedCV = true) {
+function sampleInvertedEnvelope(envelopes, time) {
+  let previous;
+  for (const envelope of envelopes) {
+    if (envelope.start < time - 0.000001 && (!previous || envelope.start >= previous.start)) previous = envelope;
+  }
+  if (!previous || time >= previous.end) return 0;
+  if (time < previous.peak) return -(time - previous.start) / (previous.peak - previous.start);
+  if (time <= previous.release) return -1;
+  return -(previous.end - time) / (previous.end - previous.release);
+}
+
+function rememberEnvelope(envelopes, envelope) {
+  envelopes.push(envelope);
+  if (envelopes.length > 256) envelopes.shift();
+}
+
+function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time = audio?.currentTime ?? 0, useLinkedCV = true, previousInvEnvelope = sampleInvertedEnvelope(liveGraph?.envelopes ?? [], time)) {
   const offsetFor = (signals, dest) => Object.entries(signals).reduce((sum, [source, amount]) =>
     sum + (connected(source, dest) ? amount : 0), 0);
   const raw = {step: ((voltage ?? value('stageZero')) - value('stageZero')) / 1.2,
@@ -207,7 +223,9 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time 
       random2: raw.random2 * value('randomLevel2') / 100};
     const linkedOffset = input => useLinkedCV ? clockLinkOffset(input, linkedTime) : 0;
     const effectiveZero = (id, input) => Math.max(0, Math.min(10,
-      value(id) + 1.2 * (offsetFor(cv, input) + linkedOffset(input) + (connected('lfo', input) ? stageZeroMod : 0))));
+      value(id) + 1.2 * (offsetFor(cv, input) + linkedOffset(input) +
+        (connected('lfo', input) ? stageZeroMod : 0) +
+        (connected('invEnv', input) ? previousInvEnvelope : 0))));
     const scaleA = dest === 'pitch' ? value('stageScale') / 10 : 1;
     const scaleB = dest === 'pitch' ? value('stageScaleB') / 10 : 1;
     const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2 * scaleA;
@@ -249,6 +267,20 @@ function timbreCurve(type) {
   return curve;
 }
 
+function noteEnvelope(time, offset, sampleRate, held) {
+  const rate = Math.min(sampleRate * 0.24, modRate() * 2 ** offset('modPitch'));
+  function modulatedTime(destination, min, max) {
+    const shape = connected('pulse', destination) ? 0.5 : connected('env', destination) ? 0.75 :
+      connected('lfo', destination) ? Math.sin(time * rate * 2 * Math.PI) : 0;
+    return Math.max(min, Math.min(max, value(destination) / 1000 * 2 ** (offset(destination) + shape - (connected('invEnv', destination) ? 0.75 : 0))));
+  }
+  const attack = held?.refresh ? 0.024 : modulatedTime('attack', 0.002, 2);
+  const peak = time + attack;
+  const release = peak + value('hold') / 1000;
+  const end = release + modulatedTime('decay', 0, 4);
+  return {start: time, rate, peak, release, end};
+}
+
 function sound(time, event, key = value('base'), owner = 'manual', graph = liveGraph, glide, held = null) {
   const live = graph === liveGraph;
   if (live && activeNotes.size >= 32 && !held?.refresh) return;
@@ -258,18 +290,10 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   const offset = destination => event.offset(destination, held?.refresh ? time : undefined);
   const clamp = level => Math.max(0, Math.min(1, level));
   const opening = clamp(value('opening') / 100 + offset('gate') * 0.35);
-  const hold = value('hold') / 1000;
-  const rate = Math.min(audio.sampleRate * 0.24, modRate() * 2 ** offset('modPitch'));
-  function modulatedTime(destination, min, max) {
-    const shape = connected('pulse', destination) ? 0.5 : connected('env', destination) ? 0.75 :
-      connected('lfo', destination) ? Math.sin(time * rate * 2 * Math.PI) : 0;
-    return Math.max(min, Math.min(max, value(destination) / 1000 * 2 ** (offset(destination) + shape - (connected('invEnv', destination) ? 0.75 : 0))));
-  }
-  const attack = held?.refresh ? 0.024 : modulatedTime('attack', 0.002, 2);
-  const decay = modulatedTime('decay', 0, 4);
-  const peak = time + attack;
-  const release = peak + hold;
-  const end = release + decay;
+  const {rate, peak, release, end} = noteEnvelope(time, offset, audio.sampleRate, held);
+  const envelope = held?.envelope ?? {start: time, peak, release: sustain ? Infinity : release,
+    end: sustain ? Infinity : end, owner};
+  if (live && !held?.refresh) rememberEnvelope(graph.envelopes, envelope);
   const osc = audio.createOscillator();
   const mod = audio.createOscillator();
   const fold = audio.createWaveShaper();
@@ -444,17 +468,22 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   return {
     event,
     graph,
-    release(fadeTime = 0.09) {
+    envelope,
+    release(fadeTime = 0.09, keepEnvelope = false) {
       if (liveGraph !== graph || !activeNotes.delete(osc)) return;
       const now = audio.currentTime;
+      if (!keepEnvelope) {
+        envelope.release = Math.max(now, envelope.peak);
+        envelope.end = envelope.release + fadeTime;
+      }
       heldOutput.gain.setTargetAtTime(0, now, fadeTime / 5);
       for (const generator of generators) generator.stop(now + fadeTime);
     }
   };
-
 }
 
 function stopSequenceVoices(owner) {
+  if (liveGraph) liveGraph.envelopes = liveGraph.envelopes.filter(envelope => envelope.owner !== owner);
   for (const [voice, origin] of voices) {
     if (origin === owner) voice.stop();
   }
