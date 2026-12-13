@@ -92,7 +92,7 @@ function connected(source, destination) {
 function fillNoise(samples, color, bits, seed) {
   let pulses = seed || 1;
   let pinkFast = 0, pinkMid = 0, pinkSlow = 0, brown = 0;
-  const levels = 2 ** bits;
+  const levels = Math.max(2, Math.round(2 ** bits));
   const clockDivide = 2 ** Math.floor((16 - bits) / 2.5);
   for (let i = 0; i < samples.length; i += clockDivide) {
     let word = 0;
@@ -110,13 +110,15 @@ function fillNoise(samples, color, bits, seed) {
     const scaled = Math.max(-1, Math.min(1, filtered));
     // Discard low-order bits and hold each word for the divided pulse clock.
     const wordLevel = Math.min(levels - 1, Math.floor((scaled + 1) * levels / 2));
-    samples.fill(2 * wordLevel / (levels - 1) - 1, i, Math.min(samples.length, i + clockDivide));
+    let sample = 2 * wordLevel / (levels - 1) - 1;
+    if (bits < 1 && (pulses >>> 0) / 0x100000000 >= bits) sample = 0;
+    samples.fill(sample, i, Math.min(samples.length, i + clockDivide));
   }
 }
 
 function noiseBuffer(graph) {
   const color = get('noiseColor').value;
-  const bits = Math.max(1, Math.min(16, value('noiseBits') || 16));
+  const bits = Math.max(0.1, Math.min(16, value('noiseBits') || 16));
   const key = color + ':' + bits;
   if (graph.noiseKey !== key) {
     const buffer = graph.audio.createBuffer(1, graph.audio.sampleRate * 2, graph.audio.sampleRate);
