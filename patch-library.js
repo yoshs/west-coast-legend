@@ -110,6 +110,52 @@ function updatePatchActions() {
 savedPatches.onchange = updatePatchActions;
 updateLibrary();
 
+const presetManager = get('preset-manager');
+const managerPatches = get('manager-patches');
+const managerStatus = get('manager-status');
+const deletePreset = get('delete-preset');
+
+function refreshPresetManager(message = '') {
+  managerPatches.replaceChildren();
+  for (const [index, patch] of [...patchLibrary.entries()].reverse()) {
+    appendPatchOption(managerPatches, String(index), patch);
+  }
+  managerPatches.selectedIndex = -1;
+  managerPatches.disabled = !patchLibrary.length;
+  deletePreset.disabled = true;
+  managerStatus.textContent = message || (patchLibrary.length ? '' : 'No saved patches.');
+}
+
+get('open-preset-manager').onclick = () => {
+  refreshPresetManager();
+  presetManager.showModal();
+};
+get('close-preset-manager').onclick = () => presetManager.close();
+managerPatches.onchange = () => {
+  deletePreset.disabled = managerPatches.value === '';
+};
+deletePreset.onclick = () => {
+  if (managerPatches.value === '') return;
+  const index = Number(managerPatches.value);
+  const patch = patchLibrary[index];
+  if (!patch || !window.confirm('Delete “' + patch.name + '” from My Patches?')) return;
+  const selected = selectedUserPatch();
+  const updated = patchLibrary.filter((_, savedIndex) => savedIndex !== index);
+  try {
+    localStorage.setItem(patchStorageKey, JSON.stringify(updated));
+  } catch {
+    managerStatus.textContent = 'This browser could not delete the patch.';
+    return;
+  }
+  patchLibrary = updated;
+  const selection = selected ? updated.indexOf(selected) : -1;
+  updateLibrary(selected ? (selection < 0 ? '' : 'saved-' + selection) : savedPatches.value);
+  const message = 'Deleted “' + patch.name + '”.';
+  libraryStatus.textContent = message;
+  refreshPresetManager(message);
+  get('close-preset-manager').focus();
+};
+
 get('save-patch').onclick = () => {
   const name = get('patch-name').value.trim();
   if (!name) {

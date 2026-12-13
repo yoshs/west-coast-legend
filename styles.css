@@ -267,3 +267,18 @@ input[type=range].fader::-moz-range-thumb{width:17px;height:11px;background:var(
 .gate-trigger-toggle{display:grid;gap:2px;min-height:44px;padding:3px 6px;font-size:11px;background:#f1efe7;border-color:#969aa1;color:#222e49}
 .gate-trigger-toggle[aria-pressed=true]{background:#286f61;color:#fff}
 @media(max-width:720px){.sequence-stage-controls{grid-column:1/-1}}
+
+
+.site-credit #open-preset-manager{margin-top:10px;min-height:44px}
+#preset-manager{
+  box-sizing:border-box;width:min(420px,calc(100% - 28px));max-height:calc(100dvh - 28px);
+  padding:18px;border:1px solid #969aa1;border-radius:6px;
+  background:var(--aluminum);color:#242e42;
+}
+#preset-manager::backdrop{background:#06101caa}
+#preset-manager h2{margin:0 0 16px}
+#manager-patches{display:block;width:100%;margin-top:6px;padding:6px;background:#f1efe7;color:#242e42}
+#manager-status{min-height:1.4em;margin:8px 0}
+.manager-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.manager-actions button{min-height:44px}
+#delete-preset:enabled{background:#9a2c29;color:#fff}

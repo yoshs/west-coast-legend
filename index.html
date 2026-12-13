@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ウエストコーストレジェンド</title>
-<link rel="stylesheet" href="styles.css?v=3ccd6ec1eef1">
+<link rel="stylesheet" href="styles.css?v=eece88e96514">
 <script src="audio.js?v=f41a80ce718d" defer></script>
 <script src="panel.js?v=6d1b02511e79" defer></script>
 <script src="sequencers.js?v=5a2ac5d6c8f8" defer></script>
 <script src="keyboard.js?v=92583d09fd2c" defer></script>
-<script src="patch-library.js?v=47b68bc080cc" defer></script>
+<script src="patch-library.js?v=b40099f5e48b" defer></script>
 <script src="wav-export.js?v=13697ba74702" defer></script>
 <main>
 <header class="transport-bar">
@@ -122,8 +122,19 @@
 <footer class="site-credit">
 <h1 lang="ja">ウエストコーストレジェンド</h1>
 <p>Created by Yoshihisa Suzuki</p>
+<button id="open-preset-manager" type="button" aria-haspopup="dialog">Preset Manager</button>
 </footer>
 </main>
+<dialog id="preset-manager" aria-labelledby="preset-manager-title">
+<h2 id="preset-manager-title">Preset Manager</h2>
+<label for="manager-patches">My Patches</label>
+<select id="manager-patches" size="6"></select>
+<p id="manager-status" role="status"></p>
+<div class="manager-actions">
+<button id="delete-preset" type="button" disabled>Delete Selected</button>
+<button id="close-preset-manager" type="button" autofocus>Close</button>
+</div>
+</dialog>
 <div id="slider-readout" hidden aria-hidden="true">
 <span id="slider-caption"></span><strong id="slider-value"></strong>
 </div>
