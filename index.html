@@ -8,7 +8,7 @@
 <script src="panel.js?v=a40f34de4d4a" defer></script>
 <script src="sequencers.js?v=772614306ba6" defer></script>
 <script src="keyboard.js?v=a411f0de9cec" defer></script>
-<script src="patch-library.js?v=d8e539e98392" defer></script>
+<script src="patch-library.js?v=23fab06f4b88" defer></script>
 <script src="wav-export.js?v=c49161776bbf" defer></script>
 <main>
 <header class="transport-bar">
@@ -86,7 +86,7 @@
 <h2>Patch Library</h2>
 <div class="library-controls">
 <label>Patch Name<input id="patch-name" type="text" maxlength="48" placeholder="Name your patch"></label>
-<label>Saved Patches<select id="saved-patches"><option value="">Choose a patch</option><optgroup id="user-patches" label="My Patches" hidden></optgroup><option value="initial">Initial Patch</option><optgroup id="manual-patches" label="Buchla Manual"></optgroup></select></label>
+<label>Saved Patches<select id="saved-patches"><option value="">Choose a patch</option><optgroup id="user-patches" label="My Patches" hidden></optgroup><option value="initial">Initial Patch</option><optgroup id="developer-patches" label="開発者プリセット"></optgroup><optgroup id="manual-patches" label="Buchla Manual"></optgroup></select></label>
 <button id="save-patch" type="button">Save Patch</button>
 <button id="load-patch" type="button" disabled>Load Patch</button>
 <button id="export-patch" type="button" disabled>Export Saved Patch</button>
@@ -126,7 +126,7 @@
 <h1 lang="ja">ウエストコーストレジェンド</h1>
 <p>Created by Yoshihisa Suzuki</p>
 <button id="open-preset-manager" type="button" aria-haspopup="dialog">Preset Manager</button>
-<div style="margin-top:12px"><a href="manual.html?v=ecbb30c7a4a6" style="color:#194d91">Manual</a></div>
+<div style="margin-top:12px"><a href="manual.html?v=89ee831f6a64" style="color:#194d91">Manual</a></div>
 </footer>
 </main>
 <dialog id="preset-manager" aria-labelledby="preset-manager-title">

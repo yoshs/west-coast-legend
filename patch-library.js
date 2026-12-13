@@ -249,7 +249,7 @@ get('load-patch').onclick = async () => {
   if (selected.startsWith('manual-')) {
     return loadManualPatch(selected.slice('manual-'.length));
   }
-  const patch = selected === 'initial' ? initialPatch : selectedUserPatch();
+  const patch = selected === 'initial' ? initialPatch : developerPatches.get(selected) ?? selectedUserPatch();
   if (!patch) return;
   const audioStatus = await loadUserPatch(patch);
   libraryStatus.textContent = 'Loaded “' + patch.name + '”.' + audioStatus;
@@ -305,7 +305,10 @@ function checkedKeyboardHold(hold) {
 }
 
 function readSharedPatch(data) {
-  const file = JSON.parse(data);
+  return validatePatchFile(JSON.parse(data));
+}
+
+function validatePatchFile(file) {
   if (file?.format !== patchFileFormat || file.version !== 1 || file.patch?.version !== 2) {
     throw new Error('Choose a compatible West Coast Legend patch file.');
   }
@@ -381,3 +384,258 @@ patchFile.onchange = async () => {
   const audioStatus = await loadUserPatch(patch);
   libraryStatus.textContent = 'Imported and loaded “' + patch.name + '”.' + audioStatus;
 };
+
+const developerPatches = new Map([
+  ["developer-road", validatePatchFile({
+    "format": "west-coast-legend.patch",
+    "version": 1,
+    "patch": {
+      "name": "Road",
+      "version": 2,
+      "clockMode": "independent",
+      "keyboardHold": {
+        "enabled": true,
+        "notes": [
+          50,
+          55,
+          58,
+          53,
+          62,
+          70,
+          65
+        ]
+      },
+      "settings": {
+        "stages": "5",
+        "gate-triggerA": "on",
+        "tempo": "94",
+        "stageZero": "0",
+        "stageScale": "10",
+        "stagesB": "5",
+        "gate-triggerB": "off",
+        "tempoB": "67",
+        "stageZeroB": "0",
+        "stageScaleB": "10",
+        "pulser": "loop",
+        "clock": "tempo",
+        "period": "280",
+        "noiseColor": "brown",
+        "noiseBits": "0.39",
+        "wave": "triangle",
+        "timbreType": "fold",
+        "timbre": "43",
+        "base": "48",
+        "range": "low",
+        "modWave": "sine",
+        "modMode": "am",
+        "rate": "587",
+        "index": "36",
+        "gate1": "lowpass",
+        "gate2": "combo",
+        "gateSource": "mod",
+        "opening": "66",
+        "gateLevel": "32",
+        "attack": "13",
+        "hold": "0",
+        "decay": "459",
+        "randomMode1": "markov",
+        "randomMode2": "uniform",
+        "randomLevel1": "100",
+        "randomLevel2": "100",
+        "delayTime": "340",
+        "delayFeedback": "35",
+        "delayMix": "20",
+        "reverb": "57",
+        "volume": "80",
+        "octave": "4",
+        "arp-rate": "1.2",
+        "arp-pattern": "random",
+        "arp-mode": "random",
+        "portamento": "0.3"
+      },
+      "routes": [
+        "step:pitch",
+        "stepB:timbre",
+        "lfo:decay",
+        "random:modPitch",
+        "random:modIndex",
+        "random2:gate",
+        "random2:attack",
+        "keyCV:filter"
+      ],
+      "steps": [
+        {
+          "value": "0",
+          "enabled": true
+        },
+        {
+          "value": "0.7",
+          "enabled": true
+        },
+        {
+          "value": "0.3",
+          "enabled": true
+        },
+        {
+          "value": "1.2",
+          "enabled": true
+        },
+        {
+          "value": "0.5",
+          "enabled": true
+        }
+      ],
+      "stepsB": [
+        {
+          "value": "0",
+          "enabled": true
+        },
+        {
+          "value": "2.3",
+          "enabled": true
+        },
+        {
+          "value": "0.61",
+          "enabled": true
+        },
+        {
+          "value": "7.84",
+          "enabled": true
+        },
+        {
+          "value": "0.87",
+          "enabled": true
+        }
+      ]
+    }
+  })],
+  ["developer-yoake", validatePatchFile({
+    "format": "west-coast-legend.patch",
+    "version": 1,
+    "patch": {
+      "name": "Yoake",
+      "version": 2,
+      "clockMode": "independent",
+      "keyboardHold": {
+        "enabled": true,
+        "notes": [
+          48,
+          57,
+          62,
+          52,
+          69,
+          65,
+          72,
+          55
+        ]
+      },
+      "settings": {
+        "stages": "5",
+        "gate-triggerA": "on",
+        "tempo": "66",
+        "stageZero": "3.35",
+        "stageScale": "10",
+        "stagesB": "5",
+        "gate-triggerB": "on",
+        "tempoB": "40",
+        "stageZeroB": "5.44",
+        "stageScaleB": "10",
+        "pulser": "loop",
+        "clock": "pulser",
+        "period": "2503",
+        "noiseColor": "white",
+        "noiseBits": "5.68",
+        "wave": "triangle",
+        "timbreType": "fold",
+        "timbre": "66",
+        "base": "53.64",
+        "range": "low",
+        "modWave": "sine",
+        "modMode": "am",
+        "rate": "464",
+        "index": "36",
+        "gate1": "lowpass",
+        "gate2": "combo",
+        "gateSource": "mod",
+        "opening": "50",
+        "gateLevel": "48",
+        "attack": "584",
+        "hold": "871",
+        "decay": "492",
+        "randomMode1": "uniform",
+        "randomMode2": "uniform",
+        "randomLevel1": "100",
+        "randomLevel2": "100",
+        "delayTime": "299",
+        "delayFeedback": "47",
+        "delayMix": "36",
+        "reverb": "58",
+        "volume": "80",
+        "octave": "3",
+        "arp-rate": "1.5",
+        "arp-pattern": "random",
+        "arp-mode": "random",
+        "portamento": "0"
+      },
+      "routes": [
+        "step:pitch",
+        "stepB:pitch",
+        "stepB:filter",
+        "noise:pitch",
+        "lfo:attack",
+        "random:period",
+        "random:modIndex",
+        "random:decay",
+        "random2:timbre",
+        "random2:modPitch"
+      ],
+      "steps": [
+        {
+          "value": "1.79",
+          "enabled": true
+        },
+        {
+          "value": "4.5",
+          "enabled": true
+        },
+        {
+          "value": "4.88",
+          "enabled": true
+        },
+        {
+          "value": "4.02",
+          "enabled": true
+        },
+        {
+          "value": "4.99",
+          "enabled": true
+        }
+      ],
+      "stepsB": [
+        {
+          "value": "3.85",
+          "enabled": true
+        },
+        {
+          "value": "4.83",
+          "enabled": true
+        },
+        {
+          "value": "5.55",
+          "enabled": true
+        },
+        {
+          "value": "4.66",
+          "enabled": true
+        },
+        {
+          "value": "5.91",
+          "enabled": true
+        }
+      ]
+    }
+  })]
+]);
+for (const [id, patch] of developerPatches) {
+  appendPatchOption(get('developer-patches'), id, patch);
+}
