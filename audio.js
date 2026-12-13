@@ -58,10 +58,7 @@ function createAudioGraph(audio, destination = audio.destination) {
   effectParameters.set('delayTime', delay.delayTime);
   effectParameters.set('delayFeedback', feedback.gain);
   for (const [id, param] of effectParameters) param.value = effectValues[id]();
-  const noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
-  const samples = noise.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  return {audio, master, noise, effectParameters, output};
+  return {audio, master, effectParameters, output};
 }
 
 let liveGraph;
@@ -92,17 +89,72 @@ function connected(source, destination) {
   return patches.get(source + ':' + destination)?.checked ?? false;
 }
 
+function fillNoise(samples, color, bits, seed) {
+  let pulses = seed || 1;
+  let pinkFast = 0, pinkMid = 0, pinkSlow = 0, brown = 0;
+  const levels = 2 ** bits;
+  const clockDivide = 2 ** Math.floor((16 - bits) / 2.5);
+  for (let i = 0; i < samples.length; i += clockDivide) {
+    let word = 0;
+    for (let bit = 0; bit < 16; bit++) {
+      word = (word << 1) | (pulses & 1);
+      pulses = (pulses >>> 1) ^ (-(pulses & 1) & 0x80200003);
+    }
+    const white = word / 32767.5 - 1;
+    pinkFast = 0.95 * pinkFast + 0.05 * white;
+    pinkMid = 0.985 * pinkMid + 0.015 * white;
+    pinkSlow = 0.997 * pinkSlow + 0.003 * white;
+    brown = 0.997 * brown + 0.017 * white;
+    const filtered = color === 'pink' ? 0.3 * white + 1.1 * pinkFast + 1.2 * pinkMid + 1.2 * pinkSlow :
+      color === 'brown' ? brown : white;
+    const scaled = Math.max(-1, Math.min(1, filtered));
+    // Discard low-order bits and hold each word for the divided pulse clock.
+    const wordLevel = Math.min(levels - 1, Math.floor((scaled + 1) * levels / 2));
+    samples.fill(2 * wordLevel / (levels - 1) - 1, i, Math.min(samples.length, i + clockDivide));
+  }
+}
+
+function noiseBuffer(graph) {
+  const color = get('noiseColor').value;
+  const bits = Math.max(1, Math.min(16, value('noiseBits') || 16));
+  const key = color + ':' + bits;
+  if (graph.noiseKey !== key) {
+    const buffer = graph.audio.createBuffer(1, graph.audio.sampleRate * 2, graph.audio.sampleRate);
+    fillNoise(buffer.getChannelData(0), color, bits, Math.floor(Math.random() * 0x100000000));
+    graph.noiseKey = key;
+    graph.noiseBuffer = buffer;
+  }
+  return graph.noiseBuffer;
+}
+
+const noiseAudioDestinations = new Set(['pitch', 'gate', 'gate2', 'timbre', 'filter', 'modIndex', 'modPitch']);
+
 function controlEvent(voltage, voltageB) {
-  const stage = ((voltage ?? value('stageZero')) - value('stageZero')) / 1.2;
-  const stageB = ((voltageB ?? value('stageZeroB')) - value('stageZeroB')) / 1.2;
-  const signals = { step: stage, stepB: stageB, random: Math.random() * 2 - 1,
-    random2: Math.random() * 2 - 1, inverted: -stage };
-  const offset = destination => Object.entries(signals).reduce((sum, [source, amount]) =>
-    sum + (connected(source, destination) ? amount : 0), 0);
+  const offsetFor = (signals, dest) => Object.entries(signals).reduce((sum, [source, amount]) =>
+    sum + (connected(source, dest) ? amount : 0), 0);
+  const raw = {step: ((voltage ?? value('stageZero')) - value('stageZero')) / 1.2,
+    stepB: ((voltageB ?? value('stageZeroB')) - value('stageZeroB')) / 1.2,
+    random: Math.random() * 2 - 1, random2: Math.random() * 2 - 1};
+  const noisePhase = Math.random();
+  raw.inverted = -raw.step;
+  function currentOffset(dest) {
+    const noiseNeeded = (!noiseAudioDestinations.has(dest) && connected('noise', dest)) ||
+      connected('noise', 'zeroA') || connected('noise', 'zeroB');
+    const samples = noiseNeeded && liveGraph ? noiseBuffer(liveGraph).getChannelData(0) : null;
+    const noise = samples ? samples[Math.floor(noisePhase * samples.length)] : 0;
+    const cv = {...raw, keyCV: keyboardPitchCV, noise};
+    const effectiveZero = (id, input) => Math.max(0, Math.min(10,
+      value(id) + 1.2 * offsetFor(cv, input)));
+    const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2;
+    const stepB = voltageB === undefined ? 0 : (voltageB - effectiveZero('stageZeroB', 'zeroB')) / 1.2;
+    return offsetFor({...cv, step, stepB, inverted: -step,
+      noise: noiseAudioDestinations.has(dest) ? 0 : noise}, dest);
+  }
   return {
-    offset,
+    noisePhase,
+    offset: currentOffset,
     get period() {
-      return Math.max(0.002, Math.min(10, value('period') / 1000 * 2 ** (2 * offset('period'))));
+      return Math.max(0.002, Math.min(10, value('period') / 1000 * 2 ** (2 * currentOffset('period'))));
     }
   };
 }
@@ -111,7 +163,7 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   const live = graph === liveGraph;
   if (live && activeNotes.size >= 32 && !held?.refresh) return;
   const sustain = Boolean(held);
-  const {audio, master, noise} = graph;
+  const {audio, master} = graph;
   const {offset, period} = event;
   const clamp = level => Math.max(0, Math.min(1, level));
   const opening = clamp(value('opening') / 100 + offset('gate') * 0.35);
@@ -148,12 +200,28 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   mod.type = get('modWave').value;
   mod.frequency.value = rate;
 
+  let noise;
+  function voiceNoise() {
+    if (!noise) {
+      noise = audio.createBufferSource();
+      noise.buffer = noiseBuffer(graph);
+      noise.loop = true;
+      generators.push(noise);
+      nodes.push(noise);
+    }
+    return noise;
+  }
+
   function controlShape(source, destination, param, depth) {
     if (!connected(source, destination)) return;
     const scale = audio.createGain();
     scale.gain.value = depth;
     scale.connect(param);
     nodes.push(scale);
+    if (source === 'noise') {
+      voiceNoise().connect(scale);
+      return;
+    }
     if (source === 'lfo') {
       mod.connect(scale);
       return;
@@ -181,9 +249,11 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   ];
   for (const [destination, param, lfoDepth, depth] of depths) {
     controlShape('lfo', destination, param, lfoDepth);
+    controlShape('noise', destination, param, lfoDepth * 0.65);
     controlShape('pulse', destination, param, depth);
     controlShape('env', destination, param, depth);
   }
+  controlShape('noise', 'modPitch', mod.detune, 450);
   controlShape('pulse', 'modPitch', mod.detune, 1200);
   controlShape('env', 'modPitch', mod.detune, 1200);
   if (connected('lfo', 'modPitch')) {
@@ -206,13 +276,13 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
     if (get('modMode').value === 'fm') {
       amount.gain.value = osc.frequency.value * index * 2;
       const depth = osc.frequency.value;
-      for (const source of ['lfo', 'pulse', 'env']) controlShape(source, 'modIndex', amount.gain, depth);
+      for (const source of ['lfo', 'pulse', 'env', 'noise']) controlShape(source, 'modIndex', amount.gain, depth);
       controlShape('invEnv', 'modIndex', amount.gain, -depth);
       amount.connect(osc.frequency);
     } else {
       modulation.gain.value = 1 - index;
       amount.gain.value = index;
-      for (const source of ['lfo', 'pulse', 'env']) {
+      for (const source of ['lfo', 'pulse', 'env', 'noise']) {
         controlShape(source, 'modIndex', amount.gain, 0.35);
         controlShape(source, 'modIndex', modulation.gain, -0.35);
       }
@@ -242,7 +312,7 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
       amp.gain.setValueAtTime(gain, release);
       amp.gain.linearRampToValueAtTime(0, end);
     }
-    for (const source of ['lfo', 'pulse', 'env']) {
+    for (const source of ['lfo', 'pulse', 'env', 'noise']) {
       if (source !== 'env') controlShape(source, destination, levelMod.gain, 0.35);
       if (mode !== 'vca') controlShape(source, 'filter', filter.detune, 1000);
     }
@@ -252,14 +322,7 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   gate(modulation, get('gate1').value, opening, 'gate');
   const gate2 = value('gateLevel') / 100;
   const source = get('gateSource').value;
-  let second = source === 'complex' ? modulation : mod;
-  if (source === 'noise') {
-    second = audio.createBufferSource();
-    second.buffer = noise;
-    second.loop = true;
-    nodes.push(second);
-    generators.push(second);
-  }
+  const second = source === 'noise' ? voiceNoise() : source === 'complex' ? modulation : mod;
   gate(second, get('gate2').value, clamp(gate2 + offset('gate2') * 0.35), 'gate2');
 
   for (const generator of generators) {
@@ -268,7 +331,8 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
       generator.onended = () => voices.delete(generator);
     }
     graph.trackSource?.(generator);
-    generator.start(time);
+    if (generator === noise) generator.start(time, event.noisePhase * noise.buffer.duration);
+    else generator.start(time);
     if (!sustain) generator.stop(end + 0.012);
   }
   if (live) {

@@ -18,7 +18,10 @@ function refreshTouchKeys() {
   }
 }
 
+let keyboardPitchCV = 0;
 function playTouchNote(midi, sustain = false) {
+  keyboardPitchCV = (midi - 48) / 12;
+  if (destinations.some(([id]) => connected('keyCV', id))) scheduleHeldVoiceRefresh();
   const slope = value('portamento') / 10;
   const difference = Math.abs(midi - (lastKeyboardNote ?? midi));
   const glide = slope && difference ? {
@@ -77,7 +80,7 @@ function scheduleHeldVoiceRefresh() {
 
 for (const id of [
   'wave', 'timbre', 'range', 'rate', 'modWave', 'modMode', 'index',
-  'gate1', 'gate2', 'gateSource', 'gateLevel', 'opening', 'period'
+  'gate1', 'gate2', 'gateSource', 'gateLevel', 'opening', 'period', 'noiseColor', 'noiseBits', 'stageZero', 'stageZeroB'
 ]) {
   get(id).addEventListener('input', scheduleHeldVoiceRefresh);
 }
