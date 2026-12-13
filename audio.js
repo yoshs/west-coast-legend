@@ -176,7 +176,17 @@ function nextRandomVoltage(mode, state, random = Math.random) {
   return draw * 2 - 1;
 }
 
-function controlEvent(voltage, voltageB, randomState = liveRandomVoltages) {
+function sampleModOscillator(time) {
+  const phase = (time * modRate()) % 1;
+  switch (get('modWave').value) {
+    case 'triangle': return phase < 0.25 ? 4 * phase : phase < 0.75 ? 2 - 4 * phase : 4 * phase - 4;
+    case 'sawtooth': return 2 * (phase - Math.round(phase));
+    case 'square': return phase < 0.5 ? 1 : -1;
+    default: return Math.sin(phase * 2 * Math.PI);
+  }
+}
+
+function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time = audio?.currentTime ?? 0) {
   const offsetFor = (signals, dest) => Object.entries(signals).reduce((sum, [source, amount]) =>
     sum + (connected(source, dest) ? amount : 0), 0);
   const raw = {step: ((voltage ?? value('stageZero')) - value('stageZero')) / 1.2,
@@ -184,6 +194,7 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages) {
     random: nextRandomVoltage(get('randomMode1').value, randomState[0]),
     random2: nextRandomVoltage(get('randomMode2').value, randomState[1])};
   const noisePhase = Math.random();
+  const stageZeroMod = voltage === undefined && voltageB === undefined ? 0 : sampleModOscillator(time);
   raw.inverted = -raw.step;
   raw.invertedB = -raw.stepB;
   function currentOffset(dest) {
@@ -195,7 +206,7 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages) {
       random: raw.random * value('randomLevel1') / 100,
       random2: raw.random2 * value('randomLevel2') / 100};
     const effectiveZero = (id, input) => Math.max(0, Math.min(10,
-      value(id) + 1.2 * offsetFor(cv, input)));
+      value(id) + 1.2 * (offsetFor(cv, input) + (connected('lfo', input) ? stageZeroMod : 0))));
     const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2;
     const stepB = voltageB === undefined ? 0 : (voltageB - effectiveZero('stageZeroB', 'zeroB')) / 1.2;
     return offsetFor({...cv, step, stepB, inverted: -step, invertedB: -stepB,

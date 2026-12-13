@@ -39,7 +39,7 @@ function stageVoltage(bank, index) {
   return Number((bank === 'A' ? steps : stepsB)[index].slider.value);
 }
 
-function stageEvent(bank, index, randomState, voltages = liveStageVoltages) {
+function stageEvent(bank, index, randomState, voltages = liveStageVoltages, time) {
   const step = (bank === 'A' ? steps : stepsB)[index];
   voltages[bank] = stageVoltage(bank, index);
   return {
@@ -47,7 +47,7 @@ function stageEvent(bank, index, randomState, voltages = liveStageVoltages) {
     event: controlEvent(
       bank === 'A' || !sendsGate('A') ? voltages.A : undefined,
       bank === 'B' || !sendsGate('B') ? voltages.B : undefined,
-      randomState
+      randomState, time
     )
   };
 }
@@ -66,7 +66,7 @@ function schedule() {
     if (synced && sequencerB.running && !sendsGate('B')) {
       liveStageVoltages.B = stageVoltage('B', sequencerB.index % value('stagesB'));
     }
-    const {enabled, event} = stageEvent('A', index);
+    const {enabled, event} = stageEvent('A', index, undefined, liveStageVoltages, nextTime);
     if (enabled) sound(nextTime, event, value('base'), 'A');
     if (synced && sequencerB.running) advanceB(nextTime);
     const marker = setTimeout(() => {
@@ -85,7 +85,7 @@ function scheduleChain() {
     const time = nextTime;
     if (bank === 'A') {
       const index = stepIndex % value('stages');
-      const {enabled, event} = stageEvent('A', index);
+      const {enabled, event} = stageEvent('A', index, undefined, liveStageVoltages, time);
       if (enabled) sound(time, event, value('base'), 'A');
       const marker = setTimeout(() => {
         markers.delete(marker);
@@ -146,7 +146,7 @@ function highlightB(index) {
 function advanceB(time) {
   const sequence = sequencerB;
   const index = sequence.index % value('stagesB');
-  const {enabled, event} = stageEvent('B', index);
+  const {enabled, event} = stageEvent('B', index, undefined, liveStageVoltages, time);
   if (enabled) sound(time, event, value('base'), 'B');
   const marker = setTimeout(() => {
     sequence.markers.delete(marker);
@@ -285,7 +285,7 @@ async function playKey(key, advance, glide, sustain = false, fromPulser = false)
     const trigger = sustain || !advance ||
       (sendsGate('A') ? stageEnabled : !fromPulser);
     const release = trigger
-      ? sound(time, controlEvent(voltageA, voltageB), key, 'manual', liveGraph, glide, sustain ? {} : null)
+      ? sound(time, controlEvent(voltageA, voltageB, undefined, time), key, 'manual', liveGraph, glide, sustain ? {} : null)
       : undefined;
     if (advance) {
       if (synced && sequencerB.running) advanceB(time);
