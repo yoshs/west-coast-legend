@@ -39,6 +39,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Run A / Run B</dt><dd>それぞれのシーケンサーを再生・停止します。Sync または Chain 中は、どちらのボタンでも両方を操作します。</dd><dt>Sync（S）</dt><dd>B が A のクロックに従います。A・B のステップ数は個別に設定できます。</dd><dt>Chain（C）</dt><dd>A の最後のステップから B の先頭へ進み、B が終わると A に戻ります。各バンクは自身のテンポで進みます。</dd><dt>Resume Audio / Restore Audio</dt><dd>スリープ復帰後などにボタンが表示されたら押して、音声出力を再開します。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="sequencers">
 <h2>Sequencer A / B</h2>
@@ -47,6 +48,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Stages / ステップ番号</dt><dd>再生に使うステップ数を 2〜5 から選びます。番号を押すと、そのステップでの発音トリガーを切り替えられます。</dd><dt>ステップフェーダー</dt><dd>各ステップの制御電圧を 0〜10 V で設定します。電圧が何を変えるかは Patch Field の接続先で決まります。</dd><dt>Tempo / Tempo B</dt><dd>各シーケンサーのテンポです。40〜220 BPM で設定します。Sync 中の B は A に従います。</dd><dt>Stage Zero / Stage Zero B</dt><dd>パッチ先の値を変化させない基準電圧です。たとえば 1.20 V を基準にすると、1.20 V のステップで変調量がゼロになります。</dd><dt>Gate Trigger</dt><dd>Off にすると発音のトリガーを止め、ステップとCV出力は進み続けます。Aで発音し、BをTimbreの変調に使うといった設定ができます。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="pulser">
 <h2>Pulser</h2>
@@ -55,6 +57,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Mode</dt><dd>Repeat は繰り返し、Single は Pulse を押すごとに1回進めるモードです。</dd><dt>Advance Source</dt><dd>A の進行源を Tempo、Pulser、Keyboard から選びます。Chain 中は各シーケンサーのテンポで進みます。</dd><dt>Pulse / Period</dt><dd>Pulse は手動で鳴らすボタンです。進行源が Pulser なら A も進みます。Period はパルスの周期で、2〜10,000 ms の範囲です。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="noise">
 <h2>Noise Generator</h2>
@@ -63,6 +66,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Color</dt><dd>White は高域まで均等に広がる音、Pink は高域が穏やかな音、Brown はさらに低域寄りの音です。Gate 2 Source で Noise Generator を選ぶと、ノイズを音として使えます。</dd><dt>Bits</dt><dd>ノイズ生成時の量子化と更新の粗さを変え、スペクトルを動かします。16 から 0.01 まで下げられます。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="complex">
 <h2>Complex Oscillator</h2>
@@ -71,6 +75,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Waveform</dt><dd>発振波形を Triangle、Sawtooth、Square、Sine から選びます。</dd><dt>Timbre / Pitch</dt><dd>Timbre は波形の折り返し具合を変えて倍音を調整します。Pitch はシーケンスやパルサーで発音するときの基準音です。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="modulation">
 <h2>Modulation Oscillator</h2>
@@ -79,6 +84,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Range / Frequency</dt><dd>Low は約 0.17〜55 Hz、High は 55〜1,760 Hz です。Frequency で、選んだ範囲内の発振周波数を合わせます。</dd><dt>Waveform</dt><dd>変調波形を Sine、Triangle、Sawtooth、Square から選びます。</dd><dt>Modulation / Mod Index</dt><dd>Off、FM（周波数変調）、AM / Ring（振幅変調）を切り替え、Mod Index でかかり具合を調整します。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="gate">
 <h2>Dual Lo Pass Gate</h2>
@@ -87,6 +93,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Gate 1 / Gate 2</dt><dd>ゲートごとに Combination（音量と明るさ）、Low Pass（明るさ）、VCA（音量）を選びます。</dd><dt>Gate 2 Source</dt><dd>Gate 2 に送る音源を Modulation Oscillator、Complex Oscillator、Noise Generator から選びます。Gate 1 には Complex Oscillator が入ります。</dd><dt>Gate 1 Level / Gate 2 Level</dt><dd>各ゲートの開き具合です。実際に変化する音量・明るさは選んだモードとCV接続で決まります。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="envelope">
 <h2>Envelope Generator</h2>
@@ -95,6 +102,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Attack</dt><dd>鳴り始めからピークに達するまでの時間です。2〜2,000 ms。</dd><dt>Sustain Time</dt><dd>ピークの高さを保つ時間です。0〜2,000 ms。</dd><dt>Decay</dt><dd>ピークを保ったあと、音が減衰する時間です。フェーダーは 40〜1,400 ms。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="random">
 <h2>Random Voltage</h2>
@@ -103,6 +111,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Mode 1 / Mode 2</dt><dd>Uniform は範囲内から均等に、Gaussian は中心寄りに値を選びます。Markov は前回の状態によって次の候補の確率が変わり、Random Walk は前回の値から少しずつ移動します。</dd><dt>Atten 1 / Atten 2</dt><dd>各ランダムCVの変化幅を 0〜100% で調整します。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="output">
 <h2>Output</h2>
@@ -111,6 +120,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Delay Time / Delay Feedback</dt><dd>反復の間隔と、反復がどのくらい続くかを調整します。</dd><dt>Delay Mix / Reverb</dt><dd>ディレイの混ざり具合と、リバーブの残響の深さを調整します。</dd><dt>Master Volume</dt><dd>全体の音量です。初期値は 60% です。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="patch">
 <h2>Patch Field</h2>
@@ -119,6 +129,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>接続と解除</dt><dd>上段の CV Outputs から出力を選び、下段の CV Inputs の入力を押します。同じ組み合わせをもう一度押すか、下のケーブル名を押すと解除できます。</dd><dt>Sequencer A / B、Invert Seq CV A / B</dt><dd>各ステップの電圧と、Stage Zero を中心に極性を反転した電圧です。たとえば Inv B を Timbre に送ると、B の電圧が高いステップほど倍音の変化が逆向きになります。</dd><dt>Pulser / Noise / Mod Osc</dt><dd>パルス、選択中のノイズ、Modulation Oscillator の波形を送ります。送れる入力の組み合わせは出力によって異なります。</dd><dt>Envelope / Inverted Envelope</dt><dd>発音時の時間変化を送ります。Inverted Envelope は反転した形で、Mod Index と Timbre に接続できます。</dd><dt>Random Voltage 1 / 2、Keyboard Pitch CV</dt><dd>ランダム電圧または鍵盤の音程に応じたCVを送ります。</dd><dt>Period、Pitch、Timbre、Mod Frequency、Modulation Index</dt><dd>Pulserの周期、Complex Oscillatorの音程・倍音、Modulation Oscillatorの周波数・深さをそれぞれ変調します。</dd><dt>Gate 1 / 2、Filter Cutoff</dt><dd>ゲートの開き具合やローパスフィルターの明るさを変調します。Filter Cutoff は Patch Field にある入力です。</dd><dt>Attack / Decay、Stage Zero A / B</dt><dd>エンベロープの立ち上がり・減衰時間や、各シーケンサーの基準電圧を変調します。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="library">
 <h2>Patch Library</h2>
@@ -127,6 +138,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Patch Name / Save Patch</dt><dd>名前を付けてブラウザーに保存します。同名で保存すると上書きされ、新しいものが先頭に表示されます。</dd><dt>Saved Patches / Load Patch</dt><dd>My Patches、Initial Patch、Buchla Manual の中から選んで読み込みます。</dd><dt>Export Saved Patch / Import Patch</dt><dd>My Patches のパッチを JSON として書き出せます。JSON を読み込むと My Patches に追加され、その場で適用されます。同名の読み込みには番号が付きます。</dd><dt>保存される内容</dt><dd>設定、配線、A・B のステップ、Sync / Chain、アルペジオの設定、Hold の状態と保持した音が保存されます。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="keyboard">
 <h2>Touch Keyboard</h2>
@@ -135,6 +147,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Octave</dt><dd>鍵盤に表示するオクターブを切り替えます。</dd><dt>Arpeggiation / Pattern / Arp Rate</dt><dd>押している音、または Hold 中の音を順に鳴らします。Ascending は低い音から順番、Random はランダムです。速さは 0.5〜16 Hz です。</dd><dt>Hold</dt><dd>押した音を保持します。アルペジオがオフなら音が重なり、保持中の鍵をもう一度押すとその音を解除します。アルペジオがオンなら保持した音を順に鳴らします。</dd><dt>Portamento Slope</dt><dd>音程が次の鍵盤の音へ滑る速さを調整します。0 ではポルタメントがかからず、値が大きいほどゆっくり移ります。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="export">
 <h2>Audio Export</h2>
@@ -143,6 +156,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>Format</dt><dd>初期値は AAC（.m4a）です。ブラウザーが AAC 録音に対応していない場合は WAV を選びます。</dd><dt>Sequence / Loop Count</dt><dd>独立モードでは A、B、両方から選べます。Chain では A と B を合わせて1ループです。ループ回数は1〜8回に設定できます。</dd><dt>Export Loops</dt><dd>選んだシーケンスを指定回数分書き出します。完了後にダウンロードリンクが表示されます。</dd><dt>Record Performance</dt><dd>鍵盤、シーケンサー、エフェクトを含むメイン出力を実時間で録音します。Stop Recording で終了します。上限は3分です。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 <section id="manager">
 <h2>Preset Manager</h2>
@@ -151,6 +165,7 @@ footer{border-top:1px solid var(--rule);margin-top:24px}
 <figcaption>Web版の操作画面 · 画像を押すと拡大できます</figcaption></figure>
 <dl><dt>開く / 削除する</dt><dd>シンセのページ最下部にある Preset Manager を開きます。My Patches から選んで Delete Selected を押し、確認すると削除されます。Close で閉じます。</dd></dl>
 </div>
+<p><a href="./">シンセにもどる</a></p>
 </section>
 </main>
 <footer><a href="./">← シンセに戻る</a></footer>
