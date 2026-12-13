@@ -55,6 +55,10 @@
 
 
 <div class="fader-bank"><label class="control">Gate 2 Level <output for="gateLevel"></output><input id="gateLevel" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Gate 1 Level <output for="opening"></output><input id="opening" type="range" min="0" max="100" value="66" data-unit="%"></label></div></section>
+<section class="random-module"><h2>Random Voltage</h2>
+<label class="control">Mode 1<select id="randomMode1"><option value="uniform">Uniform</option><option value="gaussian">Gaussian</option><option value="markov">Markov</option><option value="walk">Random Walk</option></select></label>
+<label class="control">Mode 2<select id="randomMode2"><option value="uniform">Uniform</option><option value="gaussian">Gaussian</option><option value="markov">Markov</option><option value="walk">Random Walk</option></select></label>
+<div class="fader-bank"><label class="control">Atten 1 <output for="randomLevel1"></output><input id="randomLevel1" type="range" min="0" max="100" value="100" data-unit="%"></label><label class="control">Atten 2 <output for="randomLevel2"></output><input id="randomLevel2" type="range" min="0" max="100" value="100" data-unit="%"></label></div></section>
 <section class="noise-module"><h2>Noise Generator</h2>
 <label class="control">Color<select id="noiseColor"><option value="white">White</option><option value="pink">Pink</option><option value="brown">Brown</option></select></label>
 <div class="fader-bank"><label class="control">Bits <output for="noiseBits"></output><input id="noiseBits" type="range" min="0.01" max="16" step="0.01" value="16" data-unit=" bit"></label></div></section>
@@ -63,19 +67,6 @@
 <label class="control">Delay Feedback <output for="delayFeedback"></output><input id="delayFeedback" type="range" min="0" max="85" value="35" data-unit="%"></label>
 <div class="fader-bank"><label class="control">Delay Mix <output for="delayMix"></output><input id="delayMix" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Reverb <output for="reverb"></output><input id="reverb" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Master Volume <output for="volume"></output><input id="volume" type="range" min="0" max="100" value="40" data-unit="%"></label></div></section>
 </div>
-<section class="random-panel">
-<h2>Random Voltage</h2>
-<div class="random-channels">
-<section><h3>Random Voltage 1</h3>
-<label class="control">Mode<select id="randomMode1"><option value="uniform">Uniform</option><option value="gaussian">Gaussian</option><option value="markov">Markov</option><option value="walk">Random Walk</option></select></label>
-<label class="control">Attenuator <output for="randomLevel1"></output><input id="randomLevel1" type="range" min="0" max="100" value="100" data-unit="%"></label>
-</section>
-<section><h3>Random Voltage 2</h3>
-<label class="control">Mode<select id="randomMode2"><option value="uniform">Uniform</option><option value="gaussian">Gaussian</option><option value="markov">Markov</option><option value="walk">Random Walk</option></select></label>
-<label class="control">Attenuator <output for="randomLevel2"></output><input id="randomLevel2" type="range" min="0" max="100" value="100" data-unit="%"></label>
-</section>
-</div>
-</section>
 <section class="patchbay">
 <h2>Patch Field</h2>
 <div class="patch-scroll"><div id="patchfield">

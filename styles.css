@@ -102,7 +102,7 @@ h1{font-size:clamp(24px,4vw,45px);letter-spacing:-.045em}
 #play{background:var(--navy);color:#fff}
 .sequence,.grid section,.grid section:nth-child(even),.patchbay{background:var(--aluminum);color:#242e42}
 section,.grid,.sequence,.patchbay{border-color:var(--rule)}
-.grid{background:var(--rule);grid-template-columns:repeat(7,minmax(0,1fr))}
+.grid{background:var(--rule);grid-template-columns:repeat(8,minmax(0,1fr))}
 .grid section{display:flex;flex-direction:column}
 h2,.grid section h2{color:var(--silk);font-weight:850;border-color:var(--rule)}
 label.control{font-weight:650}
@@ -249,9 +249,8 @@ input[type=range].fader::-moz-range-thumb{width:17px;height:11px;background:var(
 .grid .noise-module{--fader:#a962a0}
 .grid section:last-child{--fader:#2973bd}
 
-.random-panel{background:var(--aluminum);color:var(--silk);border-top:0}
-.random-channels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.random-channels section{min-width:0;background:#e7e6de;padding:8px}
-.random-channels h3{margin:0 0 6px;color:var(--silk);font:700 13px/1.3 ui-monospace,monospace}
-.random-channels section:nth-child(1) input{accent-color:#8950ab}
-.random-channels section:nth-child(2) input{accent-color:#aa6c4e}
+.grid .random-module{--fader:#8950ab}
+.random-module #randomLevel2{--fader:#aa6c4e}
+@media(min-width:941px) and (max-width:1120px){
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

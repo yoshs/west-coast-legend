@@ -179,7 +179,7 @@ refreshPatches();
 get('range').onchange = () => get('rate').dispatchEvent(new Event('input'));
 
 for (const input of document.querySelectorAll('label.control input')) {
-  if (!['tempo', 'stageZero', 'delayTime', 'delayFeedback', 'tempoB', 'stageZeroB', 'portamento', 'arp-rate', 'randomLevel1', 'randomLevel2'].includes(input.id)) input.classList.add('fader');
+  if (!['tempo', 'stageZero', 'delayTime', 'delayFeedback', 'tempoB', 'stageZeroB', 'portamento', 'arp-rate'].includes(input.id)) input.classList.add('fader');
   const output = input.parentElement.querySelector('output');
   const update = () => {
     output.value = input.id === 'rate' ? hzLabel(modRate()) : input.id === 'base' ? hzLabel(pitchFrequency(value('base'))) : input.value + (input.dataset.unit || '');
