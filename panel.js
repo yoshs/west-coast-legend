@@ -48,8 +48,8 @@ const destinations = [
 ];
 const sources = [
   ['step', 'Sequencer A', 'Seq A'],
-  ['inverted', 'Invert Seq CV A', 'Inv A'],
   ['stepB', 'Sequencer B', 'Seq B'],
+  ['inverted', 'Invert Seq CV A', 'Inv A'],
   ['invertedB', 'Invert Seq CV B', 'Inv B'],
   ['pulse', 'Pulser'],
   ['noise', 'Noise Generator', 'Noise'],
@@ -63,7 +63,7 @@ const sources = [
 const patches = new Map();
 const outputs = new Map();
 const inputs = new Map();
-const colors = ['#65c5ff', '#70d6c1', '#3da98c', '#92dab0', '#f6d251', '#e7a7eb', '#99a8ff', '#ff9f50', '#ffa99a', '#c0a3f4', '#e8d1ef', '#ffca96'];
+const colors = ['#65c5ff', '#3da98c', '#70d6c1', '#92dab0', '#f6d251', '#e7a7eb', '#99a8ff', '#ff9f50', '#ffa99a', '#c0a3f4', '#e8d1ef', '#ffca96'];
 const instructions = get('patch-hint').textContent;
 let selectedOutput = null;
 
