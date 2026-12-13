@@ -33,18 +33,18 @@ function createSteps(container, name, voltages) {
 const steps = createSteps('steps', 'A', [0, 0.7, 0.3, 1.2, 0.5]);
 const stepsB = createSteps('stepsB', 'B', [0, 0.3, 0.7, 1.0, 1.2]);
 const destinations = [
-  ['zeroA', 'Stage Zero A', 'Zero A'],
-  ['zeroB', 'Stage Zero B', 'Zero B'],
   ['period', 'Pulser Period', 'Period'],
-  ['timbre', 'Timbre'],
   ['pitch', 'Complex Pitch', 'Pitch'],
+  ['timbre', 'Timbre'],
   ['modPitch', 'Mod Frequency', 'Mod Hz'],
   ['modIndex', 'Modulation Index', 'Index'],
   ['gate2', 'Gate 2'],
   ['gate', 'Gate 1 Level', 'Gate 1'],
   ['filter', 'Filter Cutoff', 'Cutoff'],
   ['attack', 'Attack', 'Atk'],
-  ['decay', 'Decay', 'Dcy']
+  ['decay', 'Decay', 'Dcy'],
+  ['zeroA', 'Stage Zero A', 'Zero A'],
+  ['zeroB', 'Stage Zero B', 'Zero B']
 ];
 const sources = [
   ['step', 'Sequencer A', 'Seq A'],
