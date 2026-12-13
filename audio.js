@@ -217,11 +217,15 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   const {offset, period} = event;
   const clamp = level => Math.max(0, Math.min(1, level));
   const opening = clamp(value('opening') / 100 + offset('gate') * 0.35);
-  const attack = held?.refresh ? 0.024 : value('attack') / 1000;
   const hold = value('hold') / 1000;
   const rate = Math.min(audio.sampleRate * 0.24, modRate() * 2 ** offset('modPitch'));
-  const decayLfo = connected('pulse', 'decay') ? 0.5 : connected('env', 'decay') ? 0.75 : connected('lfo', 'decay') ? Math.sin(time * rate * 2 * Math.PI) : 0;
-  const decay = Math.min(4, value('decay') / 1000 * 2 ** (offset('decay') + decayLfo));
+  function modulatedTime(destination, min, max) {
+    const shape = connected('pulse', destination) ? 0.5 : connected('env', destination) ? 0.75 :
+      connected('lfo', destination) ? Math.sin(time * rate * 2 * Math.PI) : 0;
+    return Math.max(min, Math.min(max, value(destination) / 1000 * 2 ** (offset(destination) + shape)));
+  }
+  const attack = held?.refresh ? 0.024 : modulatedTime('attack', 0.002, 2);
+  const decay = modulatedTime('decay', 0, 4);
   const peak = time + attack;
   const release = peak + hold;
   const end = release + decay;
@@ -369,6 +373,17 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
     input.connect(filter).connect(amp).connect(levelMod).connect(heldOutput || master);
   }
 
+  if (connected('complexAudio', 'mainOut')) {
+    const direct = audio.createGain();
+    direct.gain.setValueAtTime(0, time);
+    direct.gain.linearRampToValueAtTime(0.25, time + 0.005);
+    if (!sustain) {
+      direct.gain.setValueAtTime(0.25, end);
+      direct.gain.linearRampToValueAtTime(0, end + 0.01);
+    }
+    modulation.connect(direct).connect(heldOutput || master);
+    nodes.push(direct);
+  }
   gate(modulation, get('gate1').value, opening, 'gate');
   const gate2 = value('gateLevel') / 100;
   const source = get('gateSource').value;
