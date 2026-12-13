@@ -197,23 +197,22 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time 
   const stageZeroMod = voltage === undefined && voltageB === undefined ? 0 : sampleModOscillator(time);
   raw.inverted = -raw.step;
   raw.invertedB = -raw.stepB;
-  function currentOffset(dest) {
+  function currentOffset(dest, linkedTime = time) {
     const noiseNeeded = (!noiseAudioDestinations.has(dest) && connected('noise', dest)) ||
       connected('noise', 'zeroA') || connected('noise', 'zeroB');
     const samples = noiseNeeded && liveGraph ? noiseBuffer(liveGraph).getChannelData(0) : null;
     const noise = samples ? samples[Math.floor(noisePhase * samples.length)] : 0;
     const cv = {...raw, keyCV: keyboardPitchCV, noise,
-      linkCV: useLinkedCV ? clockLinkVoltage('A', time) / 1.2 : 0,
-      linkCVB: useLinkedCV ? clockLinkVoltage('B', time) / 1.2 : 0,
       random: raw.random * value('randomLevel1') / 100,
       random2: raw.random2 * value('randomLevel2') / 100};
+    const linkedOffset = input => useLinkedCV ? clockLinkOffset(input, linkedTime) : 0;
     const effectiveZero = (id, input) => Math.max(0, Math.min(10,
-      value(id) + 1.2 * (offsetFor(cv, input) + (connected('lfo', input) ? stageZeroMod : 0))));
+      value(id) + 1.2 * (offsetFor(cv, input) + linkedOffset(input) + (connected('lfo', input) ? stageZeroMod : 0))));
     const scaleA = dest === 'pitch' ? value('stageScale') / 10 : 1;
     const scaleB = dest === 'pitch' ? value('stageScaleB') / 10 : 1;
     const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2 * scaleA;
     const stepB = voltageB === undefined ? 0 : (voltageB - effectiveZero('stageZeroB', 'zeroB')) / 1.2 * scaleB;
-    return offsetFor({...cv, step, stepB, inverted: -step, invertedB: -stepB,
+    return linkedOffset(dest) + offsetFor({...cv, step, stepB, inverted: -step, invertedB: -stepB,
       noise: noiseAudioDestinations.has(dest) ? 0 : noise}, dest);
   }
   return {
@@ -255,7 +254,8 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
   if (live && activeNotes.size >= 32 && !held?.refresh) return;
   const sustain = Boolean(held);
   const {audio, master} = graph;
-  const {offset, period} = event;
+  const {period} = event;
+  const offset = destination => event.offset(destination, held?.refresh ? time : undefined);
   const clamp = level => Math.max(0, Math.min(1, level));
   const opening = clamp(value('opening') / 100 + offset('gate') * 0.35);
   const hold = value('hold') / 1000;

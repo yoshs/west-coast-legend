@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ウエストコーストレジェンド</title>
-<link rel="stylesheet" href="styles.css?v=12d4fa40f9e8">
-<script src="audio.js?v=f034d6c05a8f" defer></script>
-<script src="panel.js?v=0e0eb3235cfe" defer></script>
-<script src="clock-link.js?v=12a6e41c8b05" defer></script>
+<link rel="stylesheet" href="styles.css?v=9045bdc22fcd">
+<script src="audio.js?v=df652c463caf" defer></script>
+<script src="panel.js?v=b4098cc432a3" defer></script>
+<script src="clock-link.js?v=ef20eaac70bc" defer></script>
 <script src="sequencers.js?v=842dcee74d0c" defer></script>
 <script src="keyboard.js?v=a411f0de9cec" defer></script>
 <script src="patch-library.js?v=23fab06f4b88" defer></script>
@@ -140,6 +140,7 @@
 </div>
 <div class="clock-patchbay patchbay" role="group" aria-labelledby="sync-in-title">
 <h3 id="sync-in-title">Sync In</h3>
+<h4>Clock In</h4>
 <div class="clock-patchfield patch-scroll" id="sync-in-field">
 <canvas class="clock-patch-canvas" id="sync-in-canvas" aria-hidden="true"></canvas>
 <div class="jack-row" id="sync-in-sources" role="group" aria-label="Outputs"></div>
@@ -147,15 +148,25 @@
 </div>
 <p class="hint" id="sync-in-hint" aria-live="polite">Choose an output, then an input.</p>
 <div class="clock-patch-cables" id="sync-in-cables"></div>
+<div class="sync-cv-in" role="group" aria-labelledby="sync-cv-in-title">
+<h4 id="sync-cv-in-title">CV In</h4>
+<div class="clock-patchfield patch-scroll" id="sync-cv-in-field">
+<canvas class="clock-patch-canvas" id="sync-cv-in-canvas" aria-hidden="true"></canvas>
+<div class="jack-row" id="sync-cv-in-sources" role="group" aria-label="CV outputs"></div>
+<div class="jack-row" id="sync-cv-in-destinations" role="group" aria-label="CV inputs"></div>
+</div>
+<p class="hint" id="sync-cv-in-hint" aria-live="polite">Choose an output, then an input.</p>
+<div class="clock-patch-cables" id="sync-cv-in-cables"></div>
 </div>
 </div>
-<p class="hint">On the Slave, patch a remote clock to a sequencer and press Run. Incoming A and B CV are available as Link CV A and Link CV B in the main Patch Field.</p>
+</div>
+<p class="hint">On the Slave, patch a remote clock to a sequencer and press Run. Use Sync In → CV In to patch Remote CV A or B.</p>
 </section>
 <footer class="site-credit">
 <h1 lang="ja">ウエストコーストレジェンド</h1>
 <p>Created by Yoshihisa Suzuki</p>
 <button id="open-preset-manager" type="button" aria-haspopup="dialog">Preset Manager</button>
-<div style="margin-top:12px"><a href="manual.html?v=e66adf50fbe6" style="color:#194d91">Manual</a></div>
+<div style="margin-top:12px"><a href="manual.html?v=8e371cb4b627" style="color:#194d91">Manual</a></div>
 </footer>
 </main>
 <dialog id="preset-manager" aria-labelledby="preset-manager-title">

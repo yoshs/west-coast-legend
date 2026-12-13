@@ -99,6 +99,19 @@ const syncIn = makeClockPatchField('sync-in', [
   ['pulser', 'Remote Pulser', pulseColors[2]]
 ], [['A', 'Sequencer A'], ['B', 'Sequencer B']], () => true);
 
+const syncCVIn = makeClockPatchField('sync-cv-in', [
+  ['A', 'Remote CV A', '#71d3f3'], ['B', 'Remote CV B', '#a4de9c']
+], [['pitch', 'Complex Pitch'], ['modPitch', 'Mod Frequency'], ['zeroA', 'Zero A'], ['zeroB', 'Zero B']], () => true,
+() => scheduleHeldVoiceRefresh());
+
+function clockLinkOffset(destination, time) {
+  let voltage = 0;
+  for (const bank of ['A', 'B']) {
+    if (syncCVIn.has(bank, destination)) voltage += clockLinkVoltage(bank, time);
+  }
+  return voltage / 1.2;
+}
+
 function externalClockFor(bank) {
   return Boolean(linkChannel && linkRole.value === 'slave' && clockSources.some(source => syncIn.has(source, bank)));
 }
@@ -177,6 +190,11 @@ if (linkChannel) linkChannel.onmessage = ({data}) => {
     samples.push({at: data.at, voltage: data.cv});
     samples.sort((left, right) => left.at - right.at);
     if (samples.length > 64) samples.shift();
+    if (['pitch', 'modPitch', 'zeroA', 'zeroB'].some(input => syncCVIn.has(data.source, input))) {
+      setTimeout(() => {
+        if (linkRole.value === 'slave' && linkMaster === data.sender) scheduleHeldVoiceRefresh();
+      }, Math.max(0, data.at - now));
+    }
   }
   if (data.pulse !== true || !canSchedule()) return;
   for (const bank of ['A', 'B']) {

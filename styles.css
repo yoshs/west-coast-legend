@@ -315,3 +315,7 @@ input[type=range].fader::-moz-range-thumb{width:17px;height:11px;background:var(
 .clock-patch-cables{display:flex;flex-wrap:wrap;gap:5px}
 .clock-patch-cables button{min-height:36px;font-size:11px;border-left:3px solid var(--cable);background:#f4f2e8;color:#253453}
 @media(max-width:720px){.clock-patchbays{grid-template-columns:1fr}}
+
+
+.clock-patchbay h4{margin:0 0 6px;color:#d0e4f4;font-size:12px}
+.sync-cv-in{margin-top:12px;padding-top:10px;border-top:1px solid #395974}
