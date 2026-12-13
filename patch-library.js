@@ -386,11 +386,11 @@ patchFile.onchange = async () => {
 };
 
 const developerPatches = new Map([
-  ["developer-road", validatePatchFile({
+  ["developer-on-the-road", validatePatchFile({
     "format": "west-coast-legend.patch",
     "version": 1,
     "patch": {
-      "name": "Road",
+      "name": "On The Road",
       "version": 2,
       "clockMode": "independent",
       "keyboardHold": {
