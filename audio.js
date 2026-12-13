@@ -223,6 +223,31 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages, time 
   };
 }
 
+const timbreCurves = new Map();
+
+function timbreCurve(type) {
+  if (timbreCurves.has(type)) return timbreCurves.get(type);
+  const curve = Float32Array.from({length: 1025}, (_, i) => {
+    const input = i / 512 - 1;
+    const folded = 2 / Math.PI * Math.asin(Math.sin(input * 5.5));
+    if (type === 'fold') return folded;
+    const level = Math.min(1, Math.max(0, (Math.abs(input) - 0.18) / 0.5));
+    const normalized = Math.max(-1, Math.min(1, input / 0.83));
+    let shaped;
+    switch (type) {
+      case 'triangle': shaped = 2 / Math.PI * Math.asin(normalized); break;
+      case 'square': shaped = Math.tanh(7 * normalized); break;
+      case 'spike':
+        shaped = Math.sign(normalized) * Math.max(0, (Math.abs(normalized) - 0.55) / 0.45) ** 2;
+        break;
+      default: return folded;
+    }
+    return folded + level * (shaped - folded);
+  });
+  timbreCurves.set(type, curve);
+  return curve;
+}
+
 function sound(time, event, key = value('base'), owner = 'manual', graph = liveGraph, glide, held = null) {
   const live = graph === liveGraph;
   if (live && activeNotes.size >= 32 && !held?.refresh) return;
@@ -330,10 +355,7 @@ function sound(time, event, key = value('base'), owner = 'manual', graph = liveG
 
   drive.gain.value = 0.18 + 0.65 * clamp(value('timbre') / 100 + offset('timbre') * 0.5);
   controlShape('invEnv', 'timbre', drive.gain, -0.35);
-  fold.curve = Float32Array.from({length: 1025}, (_, i) => {
-    const x = (i / 512 - 1) * 5.5;
-    return 2 / Math.PI * Math.asin(Math.sin(x));
-  });
+  fold.curve = timbreCurve(get('timbreType').value);
   fold.oversample = '2x';
   osc.connect(drive).connect(fold).connect(modulation);
   const index = clamp(value('index') / 100 + 0.35 * offset('modIndex'));
