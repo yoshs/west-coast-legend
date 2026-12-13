@@ -187,16 +187,15 @@ function controlEvent(voltage, voltageB, randomState = liveRandomVoltages) {
   raw.inverted = -raw.step;
   function currentOffset(dest) {
     const noiseNeeded = (!noiseAudioDestinations.has(dest) && connected('noise', dest)) ||
-      connected('noise', 'zeroA') || connected('noise', 'zeroB');
+      connected('noise', 'zeroB');
     const samples = noiseNeeded && liveGraph ? noiseBuffer(liveGraph).getChannelData(0) : null;
     const noise = samples ? samples[Math.floor(noisePhase * samples.length)] : 0;
-    const cv = {...raw, keyCV: keyboardPitchCV, noise,
+    const cv = {...raw, noise,
       random: raw.random * value('randomLevel1') / 100,
       random2: raw.random2 * value('randomLevel2') / 100};
-    const effectiveZero = (id, input) => Math.max(0, Math.min(10,
-      value(id) + 1.2 * offsetFor(cv, input)));
-    const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2;
-    const stepB = voltageB === undefined ? 0 : (voltageB - effectiveZero('stageZeroB', 'zeroB')) / 1.2;
+    const step = raw.step;
+    const zeroB = Math.max(0, Math.min(10, value('stageZeroB') + 1.2 * offsetFor(cv, 'zeroB')));
+    const stepB = voltageB === undefined ? 0 : (voltageB - zeroB) / 1.2;
     return offsetFor({...cv, step, stepB, inverted: -step,
       noise: noiseAudioDestinations.has(dest) ? 0 : noise}, dest);
   }
