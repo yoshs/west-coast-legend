@@ -3,13 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ウエストコーストレジェンド</title>
-<link rel="stylesheet" href="styles.css?v=324167728e08">
+<link rel="stylesheet" href="styles.css?v=5922a1652dcf">
 <script src="audio.js?v=f41a80ce718d" defer></script>
 <script src="panel.js?v=6d1b02511e79" defer></script>
-<script src="sequencers.js?v=cf94751d2546" defer></script>
+<script src="sequencers.js?v=311005f1b21d" defer></script>
 <script src="keyboard.js?v=92583d09fd2c" defer></script>
 <script src="patch-library.js?v=53d3ee8370c8" defer></script>
-<script src="wav-export.js?v=eec072c12382" defer></script>
+<script src="wav-export.js?v=13697ba74702" defer></script>
 <main>
 <header class="transport-bar">
 <div class="header-controls" role="group" aria-label="Sequencer transport">
@@ -28,6 +28,7 @@
 <label class="control">Tempo <output for="tempo"></output><input id="tempo" type="range" min="40" max="220" value="107" data-unit=" BPM"></label>
 <label class="control">Stage Zero <output for="stageZero"></output><input id="stageZero" type="range" min="0" max="10" step="0.01" value="0" data-unit=" V"></label>
 <p class="hint">Stage outputs 0–10 V. Stage Zero sets the voltage that leaves a patched parameter unchanged. Toggle each stage with its number.</p>
+<label class="control">Gate Trigger<select id="gate-triggerA"><option value="on">On</option><option value="off">Off</option></select></label>
 <p class="transport-status" id="status" role="status"></p>
 </section>
 <section class="sequence sequence-b">
@@ -38,6 +39,7 @@
 <label class="control">Tempo B <output for="tempoB"></output><input id="tempoB" type="range" min="40" max="220" value="83" data-unit=" BPM"></label>
 <label class="control">Stage Zero B <output for="stageZeroB"></output><input id="stageZeroB" type="range" min="0" max="10" step="0.01" value="0" data-unit=" V"></label>
 
+<label class="control">Gate Trigger<select id="gate-triggerB"><option value="on">On</option><option value="off">Off</option></select></label>
 <p class="transport-status" id="statusB" role="status"></p>
 </section>
 <div class="grid">

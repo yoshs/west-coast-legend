@@ -14,12 +14,26 @@ function tempoInterval(bank) {
   return 30 / value(bank === 'A' ? 'tempo' : 'tempoB');
 }
 
-function stageEvent(bank, index, randomState) {
+const liveStageVoltages = {};
+
+function sendsGate(bank) {
+  return get('gate-trigger' + bank).value === 'on';
+}
+
+function stageVoltage(bank, index) {
+  return Number((bank === 'A' ? steps : stepsB)[index].slider.value);
+}
+
+function stageEvent(bank, index, randomState, voltages = liveStageVoltages) {
   const step = (bank === 'A' ? steps : stepsB)[index];
-  const voltage = Number(step.slider.value);
+  voltages[bank] = stageVoltage(bank, index);
   return {
-    enabled: step.button.getAttribute('aria-pressed') === 'true',
-    event: bank === 'A' ? controlEvent(voltage, undefined, randomState) : controlEvent(undefined, voltage, randomState)
+    enabled: sendsGate(bank) && step.button.getAttribute('aria-pressed') === 'true',
+    event: controlEvent(
+      bank === 'A' || !sendsGate('A') ? voltages.A : undefined,
+      bank === 'B' || !sendsGate('B') ? voltages.B : undefined,
+      randomState
+    )
   };
 }
 
@@ -34,6 +48,9 @@ function schedule() {
   if (clock === 'keys' || (clock === 'pulser' && get('pulser').value === 'once')) return;
   while (nextTime < audio.currentTime + 0.085) {
     const index = stepIndex % value('stages');
+    if (synced && sequencerB.running && !sendsGate('B')) {
+      liveStageVoltages.B = stageVoltage('B', sequencerB.index % value('stagesB'));
+    }
     const {enabled, event} = stageEvent('A', index);
     if (enabled) sound(nextTime, event, value('base'), 'A');
     if (synced && sequencerB.running) advanceB(nextTime);
@@ -80,6 +97,7 @@ async function toggleA() {
     for (const marker of markers) clearTimeout(marker);
     markers.clear();
     stopSequenceVoices('A');
+    delete liveStageVoltages.A;
     highlight(-1);
     get('play').textContent = 'Run A';
     get('status').textContent = 'Stopped';
@@ -144,6 +162,7 @@ async function toggleB() {
     for (const marker of sequence.markers) clearTimeout(marker);
     sequence.markers.clear();
     stopSequenceVoices('B');
+    delete liveStageVoltages.B;
     highlightB(-1);
     get('playB').textContent = 'Run B';
     get('statusB').textContent = 'Stopped';
@@ -238,15 +257,20 @@ async function setClockMode(mode) {
 get('sync').onclick = () => changeClockMode('sync');
 get('chain').onclick = () => changeClockMode('chain');
 
-async function playKey(key, advance, glide, sustain = false) {
+async function playKey(key, advance, glide, sustain = false, fromPulser = false) {
   try {
     await enableAudio();
     advance = advance && !chained;
     const index = (stepIndex || 0) % value('stages');
-    const voltageA = advance ? Number(steps[index].slider.value) : undefined;
+    if (advance) liveStageVoltages.A = stageVoltage('A', index);
+    const voltageA = advance || !sendsGate('A') ? liveStageVoltages.A : undefined;
+    const voltageB = !sendsGate('B') ? liveStageVoltages.B : undefined;
     const time = audio.currentTime + 0.01;
-    const release = sustain || !advance || steps[index].button.getAttribute('aria-pressed') === 'true'
-      ? sound(time, controlEvent(voltageA), key, 'manual', liveGraph, glide, sustain ? {} : null)
+    const stageEnabled = steps[index].button.getAttribute('aria-pressed') === 'true';
+    const trigger = sustain || !advance ||
+      (sendsGate('A') ? stageEnabled : !fromPulser);
+    const release = trigger
+      ? sound(time, controlEvent(voltageA, voltageB), key, 'manual', liveGraph, glide, sustain ? {} : null)
       : undefined;
     if (advance) {
       if (synced && sequencerB.running) advanceB(time);
@@ -259,7 +283,7 @@ async function playKey(key, advance, glide, sustain = false) {
   }
 }
 
-get('pulse').onclick = () => playKey(value('base'), get('clock').value === 'pulser');
+get('pulse').onclick = () => playKey(value('base'), get('clock').value === 'pulser', undefined, false, true);
 
 const resumeButton = get('resume-audio');
 let needsResume = false;

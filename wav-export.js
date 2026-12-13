@@ -12,26 +12,31 @@ function buildLoopPlan(loopCount) {
 
   const notes = [];
   const randomState = createRandomVoltageState();
+  const voltages = {};
   let time = 0;
   function appendStage(source, index) {
-    const {enabled, event} = stageEvent(source, index, randomState);
+    const {enabled, event} = stageEvent(source, index, randomState, voltages);
     if (enabled) notes.push({time, event});
     return event;
   }
 
   if (!synced && !chained && bank === 'both') {
-    let longest = 0;
-    for (const [source, count] of [['A', countA], ['B', countB]]) {
-      time = 0;
-      for (let i = 0; i < count * loopCount; i++) {
-        const {period} = appendStage(source, i % count);
-        time += source === 'A' && clock === 'pulser' ? period : tempoInterval(source);
-      }
-      longest = Math.max(longest, time);
+    const banks = [
+      {source: 'A', stages: countA, remaining: countA * loopCount, time: 0},
+      {source: 'B', stages: countB, remaining: countB * loopCount, time: 0}
+    ];
+    while (banks.some(sequence => sequence.remaining > 0)) {
+      const [left, right] = banks;
+      const sequence = !right.remaining || (left.remaining && left.time <= right.time) ? left : right;
+      time = sequence.time;
+      const index = (sequence.stages * loopCount - sequence.remaining) % sequence.stages;
+      const {period} = appendStage(sequence.source, index);
+      sequence.time += sequence.source === 'A' && clock === 'pulser' ? period : tempoInterval(sequence.source);
+      sequence.remaining--;
     }
-    if (longest > 120) throw new Error('Choose fewer loops. Exports are limited to 120 seconds.');
-    notes.sort((left, right) => left.time - right.time);
-    return {notes, duration: longest};
+    const duration = Math.max(...banks.map(sequence => sequence.time));
+    if (duration > 120) throw new Error('Choose fewer loops. Exports are limited to 120 seconds.');
+    return {notes, duration};
   }
 
   for (let loop = 0; loop < loopCount; loop++) {
@@ -48,6 +53,7 @@ function buildLoopPlan(loopCount) {
       let count = countA;
       while (count % countB) count += countA;
       for (let i = 0; i < count; i++) {
+        if (!sendsGate('B')) voltages.B = stageVoltage('B', i % countB);
         const {period} = appendStage('A', i % countA);
         appendStage('B', i % countB);
         time += clock === 'pulser' ? period : tempoInterval('A');
