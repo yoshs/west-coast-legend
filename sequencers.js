@@ -14,12 +14,12 @@ function tempoInterval(bank) {
   return 30 / value(bank === 'A' ? 'tempo' : 'tempoB');
 }
 
-function stageEvent(bank, index) {
+function stageEvent(bank, index, randomState) {
   const step = (bank === 'A' ? steps : stepsB)[index];
   const voltage = Number(step.slider.value);
   return {
     enabled: step.button.getAttribute('aria-pressed') === 'true',
-    event: bank === 'A' ? controlEvent(voltage) : controlEvent(undefined, voltage)
+    event: bank === 'A' ? controlEvent(voltage, undefined, randomState) : controlEvent(undefined, voltage, randomState)
   };
 }
 

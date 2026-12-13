@@ -131,12 +131,58 @@ function noiseBuffer(graph) {
 
 const noiseAudioDestinations = new Set(['pitch', 'gate', 'gate2', 'timbre', 'filter', 'modIndex', 'modPitch']);
 
-function controlEvent(voltage, voltageB) {
+const markovLevels = [-1, -0.5, 0, 0.5, 1];
+const markovTransitions = [
+  [0.55, 0.34, 0.08, 0.02, 0.01],
+  [0.20, 0.47, 0.23, 0.08, 0.02],
+  [0.05, 0.24, 0.42, 0.24, 0.05],
+  [0.02, 0.08, 0.23, 0.47, 0.20],
+  [0.01, 0.02, 0.08, 0.34, 0.55]
+];
+
+function createRandomVoltageState() {
+  return Array.from({length: 2}, () => ({mode: '', markov: 2, walk: 0}));
+}
+
+const liveRandomVoltages = createRandomVoltageState();
+
+function nextRandomVoltage(mode, state, random = Math.random) {
+  if (state.mode !== mode) {
+    state.mode = mode;
+    state.markov = 2;
+    state.walk = 0;
+  }
+  const draw = random();
+  if (mode === 'gaussian') {
+    const radius = Math.sqrt(-2 * Math.log(Math.max(Number.MIN_VALUE, 1 - draw)));
+    return Math.max(-1, Math.min(1, 0.32 * radius * Math.cos(2 * Math.PI * random())));
+  }
+  if (mode === 'markov') {
+    let bound = 0;
+    for (const [next, chance] of markovTransitions[state.markov].entries()) {
+      bound += chance;
+      if (draw < bound || next === markovLevels.length - 1) {
+        state.markov = next;
+        break;
+      }
+    }
+    return markovLevels[state.markov];
+  }
+  if (mode === 'walk') {
+    const proposed = state.walk + (draw * 2 - 1) * 0.24;
+    state.walk = proposed > 1 ? 2 - proposed : proposed < -1 ? -2 - proposed : proposed;
+    return state.walk;
+  }
+  return draw * 2 - 1;
+}
+
+function controlEvent(voltage, voltageB, randomState = liveRandomVoltages) {
   const offsetFor = (signals, dest) => Object.entries(signals).reduce((sum, [source, amount]) =>
     sum + (connected(source, dest) ? amount : 0), 0);
   const raw = {step: ((voltage ?? value('stageZero')) - value('stageZero')) / 1.2,
     stepB: ((voltageB ?? value('stageZeroB')) - value('stageZeroB')) / 1.2,
-    random: Math.random() * 2 - 1, random2: Math.random() * 2 - 1};
+    random: nextRandomVoltage(get('randomMode1').value, randomState[0]),
+    random2: nextRandomVoltage(get('randomMode2').value, randomState[1])};
   const noisePhase = Math.random();
   raw.inverted = -raw.step;
   function currentOffset(dest) {
@@ -144,7 +190,9 @@ function controlEvent(voltage, voltageB) {
       connected('noise', 'zeroA') || connected('noise', 'zeroB');
     const samples = noiseNeeded && liveGraph ? noiseBuffer(liveGraph).getChannelData(0) : null;
     const noise = samples ? samples[Math.floor(noisePhase * samples.length)] : 0;
-    const cv = {...raw, keyCV: keyboardPitchCV, noise};
+    const cv = {...raw, keyCV: keyboardPitchCV, noise,
+      random: raw.random * value('randomLevel1') / 100,
+      random2: raw.random2 * value('randomLevel2') / 100};
     const effectiveZero = (id, input) => Math.max(0, Math.min(10,
       value(id) + 1.2 * offsetFor(cv, input)));
     const step = voltage === undefined ? 0 : (voltage - effectiveZero('stageZero', 'zeroA')) / 1.2;

@@ -11,9 +11,10 @@ function buildLoopPlan(loopCount) {
   }
 
   const notes = [];
+  const randomState = createRandomVoltageState();
   let time = 0;
   function appendStage(source, index) {
-    const {enabled, event} = stageEvent(source, index);
+    const {enabled, event} = stageEvent(source, index, randomState);
     if (enabled) notes.push({time, event});
     return event;
   }
