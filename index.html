@@ -3,9 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ウエストコーストレジェンド</title>
-<link rel="stylesheet" href="styles.css?v=78cb37561089">
+<link rel="stylesheet" href="styles.css?v=e3fb60093940">
 <script src="audio.js?v=f41a80ce718d" defer></script>
-<script src="panel.js?v=bb97d2693d98" defer></script>
+<script src="panel.js?v=46104e1f44f4" defer></script>
 <script src="sequencers.js?v=5a2ac5d6c8f8" defer></script>
 <script src="keyboard.js?v=92583d09fd2c" defer></script>
 <script src="patch-library.js?v=b40099f5e48b" defer></script>
@@ -41,27 +41,27 @@
 <p class="transport-status" id="statusB" role="status"></p>
 </section>
 <div class="grid">
-<section><h2>Pulser</h2><label class="control">Mode<select id="pulser"><option value="loop">Repeat</option><option value="once">Single</option></select></label><label class="control">Advance Source<select id="clock"><option value="tempo">Tempo</option><option value="pulser">Pulser</option><option value="keys">Keyboard</option></select></label><button id="pulse" type="button">Pulse</button><div class="fader-bank"><label class="control">Period <output for="period"></output><input id="period" type="range" min="2" max="10000" value="280" data-unit=" ms"></label></div></section>
-<section><h2>Envelope Generator</h2><div class="fader-bank"><label class="control">Attack <output for="attack"></output><input id="attack" type="range" min="2" max="2000" value="9" data-unit=" ms"></label><label class="control">Sustain Time <output for="hold"></output><input id="hold" type="range" min="0" max="2000" value="0" data-unit=" ms"></label><label class="control">Decay <output for="decay"></output><input id="decay" type="range" min="40" max="1400" value="240" data-unit=" ms"></label></div></section>
-<section><h2>Modulation Oscillator</h2><label class="control">Range<select id="range"><option value="low">Low (0.17–55 Hz)</option><option value="audio">High (55–1,760 Hz)</option></select></label><label class="control">Waveform<select id="modWave"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option></select></label><label class="control">Modulation<select id="modMode"><option value="off">Off</option><option value="fm">FM</option><option value="am">AM / Ring</option></select></label><div class="fader-bank"><label class="control">Frequency <output for="rate"></output><input id="rate" type="range" min="0" max="1000" value="470"></label><label class="control">Mod Index <output for="index"></output><input id="index" type="range" min="0" max="100" value="0" data-unit="%"></label></div></section>
-<section>
+<section class="pulser-module"><h2>Pulser</h2><label class="control">Mode<select id="pulser"><option value="loop">Repeat</option><option value="once">Single</option></select></label><label class="control">Advance Source<select id="clock"><option value="tempo">Tempo</option><option value="pulser">Pulser</option><option value="keys">Keyboard</option></select></label><button id="pulse" type="button">Pulse</button><div class="fader-bank"><label class="control">Period <output for="period"></output><input id="period" type="range" min="2" max="10000" value="280" data-unit=" ms"></label></div></section>
+<section class="noise-module"><h2>Noise Generator</h2>
+<label class="control">Color<select id="noiseColor"><option value="white">White</option><option value="pink">Pink</option><option value="brown">Brown</option></select></label>
+<div class="fader-bank"><label class="control">Bits <output for="noiseBits"></output><input id="noiseBits" type="range" min="0.01" max="16" step="0.01" value="16" data-unit=" bit"></label></div></section>
+<section class="complex-module">
 <h2>Complex Oscillator</h2>
 <label class="control">Waveform<select id="wave"><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option><option value="sine">Sine</option></select></label>
 
 <div class="fader-bank"><label class="control">Timbre <output for="timbre"></output><input id="timbre" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Pitch <output for="base"></output><input id="base" type="range" min="33" max="93" step="0.01" value="48"></label></div></section>
-<section>
+<section class="modulation-module"><h2>Modulation Oscillator</h2><label class="control">Range<select id="range"><option value="low">Low (0.17–55 Hz)</option><option value="audio">High (55–1,760 Hz)</option></select></label><label class="control">Waveform<select id="modWave"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option></select></label><label class="control">Modulation<select id="modMode"><option value="off">Off</option><option value="fm">FM</option><option value="am">AM / Ring</option></select></label><div class="fader-bank"><label class="control">Frequency <output for="rate"></output><input id="rate" type="range" min="0" max="1000" value="470"></label><label class="control">Mod Index <output for="index"></output><input id="index" type="range" min="0" max="100" value="0" data-unit="%"></label></div></section>
+<section class="gate-module">
 <h2>Dual Lo Pass Gate</h2><label class="control">Gate 1<select id="gate1"><option value="combo">Combination</option><option value="lowpass">Low Pass</option><option value="vca">VCA</option></select></label><label class="control">Gate 2<select id="gate2"><option value="combo">Combination</option><option value="lowpass">Low Pass</option><option value="vca">VCA</option></select></label><label class="control">Gate 2 Source<select id="gateSource"><option value="mod">Modulation Oscillator</option><option value="complex">Complex Oscillator</option><option value="noise">Noise Generator</option></select></label>
 
 
 
 <div class="fader-bank"><label class="control">Gate 2 Level <output for="gateLevel"></output><input id="gateLevel" type="range" min="0" max="100" value="0" data-unit="%"></label><label class="control">Gate 1 Level <output for="opening"></output><input id="opening" type="range" min="0" max="100" value="66" data-unit="%"></label></div></section>
+<section class="envelope-module"><h2>Envelope Generator</h2><div class="fader-bank"><label class="control">Attack <output for="attack"></output><input id="attack" type="range" min="2" max="2000" value="9" data-unit=" ms"></label><label class="control">Sustain Time <output for="hold"></output><input id="hold" type="range" min="0" max="2000" value="0" data-unit=" ms"></label><label class="control">Decay <output for="decay"></output><input id="decay" type="range" min="40" max="1400" value="240" data-unit=" ms"></label></div></section>
 <section class="random-module"><h2>Random Voltage</h2>
 <label class="control">Mode 1<select id="randomMode1"><option value="uniform">Uniform</option><option value="gaussian">Gaussian</option><option value="markov">Markov</option><option value="walk">Random Walk</option></select></label>
 <label class="control">Mode 2<select id="randomMode2"><option value="uniform">Uniform</option><option value="gaussian">Gaussian</option><option value="markov">Markov</option><option value="walk">Random Walk</option></select></label>
 <div class="fader-bank"><label class="control">Atten 1 <output for="randomLevel1"></output><input id="randomLevel1" class="fader" type="range" min="0" max="100" value="100" data-unit="%"></label><label class="control">Atten 2 <output for="randomLevel2"></output><input id="randomLevel2" class="fader" type="range" min="0" max="100" value="100" data-unit="%"></label></div></section>
-<section class="noise-module"><h2>Noise Generator</h2>
-<label class="control">Color<select id="noiseColor"><option value="white">White</option><option value="pink">Pink</option><option value="brown">Brown</option></select></label>
-<div class="fader-bank"><label class="control">Bits <output for="noiseBits"></output><input id="noiseBits" type="range" min="0.01" max="16" step="0.01" value="16" data-unit=" bit"></label></div></section>
 <section><h2>Output</h2>
 <label class="control">Delay Time <output for="delayTime"></output><input id="delayTime" type="range" min="35" max="1500" value="340" data-unit=" ms"></label>
 <label class="control">Delay Feedback <output for="delayFeedback"></output><input id="delayFeedback" type="range" min="0" max="85" value="35" data-unit="%"></label>

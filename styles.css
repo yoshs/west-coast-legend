@@ -49,12 +49,12 @@ output{color:var(--cyan);font:12px ui-monospace,monospace;font-variant-numeric:t
 #patch-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 #patch-list button{font-size:12px;border-left:3px solid var(--cable)}
 .bus-label{font:700 11px ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:5px 0;position:relative}
-.grid section:nth-child(1){--fader:#f6d251}
-.grid section:nth-child(2){--fader:#ff9f50}
-.grid section:nth-child(3){--fader:#99a8ff}
-.grid section:nth-child(4){--fader:#65c5ff}
-.grid section:nth-child(5){--fader:#70d6c1}
-.grid section:nth-child(6){--fader:#e1d5b6}
+.grid .pulser-module{--fader:#f6d251}
+.grid .envelope-module{--fader:#ff9f50}
+.grid .modulation-module{--fader:#99a8ff}
+.grid .complex-module{--fader:#65c5ff}
+.grid .gate-module{--fader:#70d6c1}
+.grid .random-module{--fader:#e1d5b6}
 .grid section h2{color:var(--fader);border-bottom:1px solid var(--line);padding-bottom:7px}
 .grid .fader{accent-color:var(--fader)}
 .jack .socket{box-shadow:0 0 0 1px #0c0d0b,inset 0 0 0 2px #22241f}
@@ -122,12 +122,12 @@ input[type=range].fader::-webkit-slider-runnable-track{width:5px;height:100%;bac
 input[type=range].fader::-moz-range-track{width:5px;height:100%;background:#242830;border-radius:3px}
 input[type=range].fader::-webkit-slider-thumb{appearance:none;width:19px;height:13px;margin-left:-7px;background:var(--fader,#2973bd);border:1px solid #303846;border-radius:4px;box-shadow:inset 0 2px 0 #fff5,0 2px 2px #0005}
 input[type=range].fader::-moz-range-thumb{width:17px;height:11px;background:var(--fader,#2973bd);border:1px solid #303846;border-radius:4px;box-shadow:inset 0 2px 0 #fff5,0 2px 2px #0005}
-.grid section:nth-child(1){--fader:#dec139}
-.grid section:nth-child(2){--fader:#e57934}
-.grid section:nth-child(3){--fader:#2973bd}
-.grid section:nth-child(4){--fader:#c94b3b}
-.grid section:nth-child(5){--fader:#14523e}
-.grid section:nth-child(6){--fader:#2973bd}
+.grid .pulser-module{--fader:#dec139}
+.grid .envelope-module{--fader:#e57934}
+.grid .modulation-module{--fader:#2973bd}
+.grid .complex-module{--fader:#c94b3b}
+.grid .gate-module{--fader:#14523e}
+.grid .random-module{--fader:#2973bd}
 .patchbay .jack{color:var(--silk)}
 .jack .socket{background:#222326;box-shadow:0 0 0 1px #404554,inset 0 0 0 2px #292a2c,0 2px 2px #0005}
 .jack:hover .socket,.jack[aria-pressed=true] .socket{background:var(--jack)}

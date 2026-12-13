@@ -33,26 +33,37 @@ function createSteps(container, name, voltages) {
 const steps = createSteps('steps', 'A', [0, 0.7, 0.3, 1.2, 0.5]);
 const stepsB = createSteps('stepsB', 'B', [0, 0.3, 0.7, 1.0, 1.2]);
 const destinations = [
+  ['zeroA', 'Stage Zero A', 'Zero A'],
+  ['zeroB', 'Stage Zero B', 'Zero B'],
   ['period', 'Pulser Period', 'Period'],
-  ['attack', 'Attack', 'Atk'],
-  ['decay', 'Decay', 'Dcy'],
-  ['modPitch', 'Mod Frequency', 'Mod Hz'],
-  ['modIndex', 'Modulation Index', 'Index'],
   ['timbre', 'Timbre'],
   ['pitch', 'Complex Pitch', 'Pitch'],
+  ['modPitch', 'Mod Frequency', 'Mod Hz'],
+  ['modIndex', 'Modulation Index', 'Index'],
   ['gate2', 'Gate 2'],
   ['gate', 'Gate 1 Level', 'Gate 1'],
   ['filter', 'Filter Cutoff', 'Cutoff'],
-  ['zeroA', 'Stage Zero A', 'Zero A'],
-  ['zeroB', 'Stage Zero B', 'Zero B']
+  ['attack', 'Attack', 'Atk'],
+  ['decay', 'Decay', 'Dcy']
 ];
 const sources = [
-  ['step', 'Sequencer A', 'Seq A'], ['stepB', 'Sequencer B', 'Seq B'], ['lfo', 'Mod Oscillator', 'Mod Osc'], ['random', 'Random Voltage 1', 'Rand 1'], ['random2', 'Random Voltage 2', 'Rand 2'], ['pulse', 'Pulser'], ['env', 'Envelope Generator', 'Env'], ['inverted', 'Invert Seq CV A', 'Inv A'], ['invertedB', 'Invert Seq CV B', 'Inv B'], ['invEnv', 'Inverted Envelope', 'Inv EG'], ['keyCV', 'Keyboard Pitch CV', 'Key CV'], ['noise', 'Noise Generator', 'Noise']
+  ['step', 'Sequencer A', 'Seq A'],
+  ['inverted', 'Invert Seq CV A', 'Inv A'],
+  ['stepB', 'Sequencer B', 'Seq B'],
+  ['invertedB', 'Invert Seq CV B', 'Inv B'],
+  ['pulse', 'Pulser'],
+  ['noise', 'Noise Generator', 'Noise'],
+  ['lfo', 'Mod Oscillator', 'Mod Osc'],
+  ['env', 'Envelope Generator', 'Env'],
+  ['invEnv', 'Inverted Envelope', 'Inv EG'],
+  ['random', 'Random Voltage 1', 'Rand 1'],
+  ['random2', 'Random Voltage 2', 'Rand 2'],
+  ['keyCV', 'Keyboard Pitch CV', 'Key CV']
 ];
 const patches = new Map();
 const outputs = new Map();
 const inputs = new Map();
-const colors = ['#65c5ff', '#3da98c', '#99a8ff', '#c0a3f4', '#e8d1ef', '#f6d251', '#ff9f50', '#70d6c1', '#92dab0', '#ffa99a', '#ffca96', '#e7a7eb'];
+const colors = ['#65c5ff', '#70d6c1', '#3da98c', '#92dab0', '#f6d251', '#e7a7eb', '#99a8ff', '#ff9f50', '#ffa99a', '#c0a3f4', '#e8d1ef', '#ffca96'];
 const instructions = get('patch-hint').textContent;
 let selectedOutput = null;
 
