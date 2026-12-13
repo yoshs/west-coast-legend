@@ -18,7 +18,10 @@ function refreshTouchKeys() {
   }
 }
 
+let keyboardPitchCV = 0;
 function playTouchNote(midi, sustain = false) {
+  keyboardPitchCV = (midi - 48) / 12;
+  if (destinations.some(([id]) => connected('keyCV', id))) scheduleHeldVoiceRefresh();
   const slope = value('portamento') / 10;
   const difference = Math.abs(midi - (lastKeyboardNote ?? midi));
   const glide = slope && difference ? {
